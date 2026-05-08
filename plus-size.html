@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moda Plus Size | Lojão do Brás Campinas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="container top-bar-content">
+            <div class="top-bar-left">
+                <span><i class="fas fa-truck"></i> FRETE GRÁTIS para Campinas em compras acima de R$ 199,00</span>
+            </div>
+            <div class="top-bar-right">
+                <span><i class="fas fa-credit-card"></i> Parcele em até 10x sem juros</span>
+                <span><i class="fab fa-pix"></i> 5% OFF no PIX</span>
+            </div>
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="container header-content">
+            <a href="index.html" class="logo">
+                <div class="logo-text">
+                    <span class="logo-small">MS SHANZA MODAS</span>
+                    <span class="logo-main">LOJÃO DO <span class="highlight">BRÁS</span></span>
+                    <span class="logo-sub">CAMPINAS</span>
+                </div>
+            </a>
+            <div class="search-bar">
+                <input type="text" placeholder="O que você procura?">
+                <button><i class="fas fa-search"></i></button>
+            </div>
+            <div class="header-actions">
+                <a href="https://wa.me/5519997848623" class="header-action" target="_blank">
+                    <i class="fab fa-whatsapp"></i>
+                    <div><small>Atendimento</small><strong>WhatsApp</strong></div>
+                </a>
+                <a href="#" class="header-action" id="user-account">
+                    <i class="far fa-user"></i>
+                    <div><small>Olá, entre ou</small><strong>Cadastre-se</strong></div>
+                </a>
+                <a href="carrinho.html" class="header-action cart-btn">
+                    <i class="fas fa-shopping-bag"></i>
+                    <div><small>Sua sacola</small><strong><span class="cart-count">0</span> itens</strong></div>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <div class="container">
+            <ul class="nav-menu">
+                <li><a href="index.html"><i class="fas fa-home"></i> Início</a></li>
+                <li><a href="masculino.html">Masculino</a></li>
+                <li><a href="feminino.html">Feminino</a></li>
+                <li><a href="infantil.html">Infantil</a></li>
+                <li><a href="plus-size.html" class="highlight-link">Plus Size <span class="badge">NOVO</span></a></li>
+                <li><a href="index.html#promocoes" class="promo-link">Promoções <i class="fas fa-fire"></i></a></li>
+                <li><a href="sobre.html">Sobre Nós</a></li>
+                <li><a href="contato.html">Contato</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="page-banner">
+        <div class="container">
+            <h1>MODA <span class="highlight">PLUS SIZE</span></h1>
+            <p class="breadcrumb"><a href="index.html">Início</a> / Plus Size</p>
+            <p style="margin-top: 12px; color: rgba(255,255,255,0.85); font-size: 16px;">Estilo, conforto e atitude do <strong>G2 ao G6</strong>. Moda para todos os corpos!</p>
+        </div>
+    </section>
+
+    <main class="container shop-layout">
+        <aside class="filter-sidebar">
+            <div class="filter-block">
+                <h4><i class="fas fa-filter"></i> Categorias</h4>
+                <div class="filter-options">
+                    <label><input type="checkbox" data-sub="feminino"> Plus Size Feminino</label>
+                    <label><input type="checkbox" data-sub="masculino"> Plus Size Masculino</label>
+                </div>
+            </div>
+            <div class="filter-block">
+                <h4>Tamanho</h4>
+                <div class="size-filter">
+                    <button>G2</button>
+                    <button>G3</button>
+                    <button>G4</button>
+                    <button>G5</button>
+                    <button>G6</button>
+                    <button>EX</button>
+                    <button>EXX</button>
+                </div>
+            </div>
+            <div class="filter-block">
+                <h4>Cor</h4>
+                <div class="filter-options">
+                    <label><input type="checkbox"> Preto</label>
+                    <label><input type="checkbox"> Branco</label>
+                    <label><input type="checkbox"> Vinho</label>
+                    <label><input type="checkbox"> Azul</label>
+                    <label><input type="checkbox"> Verde</label>
+                    <label><input type="checkbox"> Floral</label>
+                </div>
+            </div>
+            <div class="filter-block">
+                <h4>Faixa de Preço</h4>
+                <div class="filter-options">
+                    <label><input type="checkbox"> Até R$ 100</label>
+                    <label><input type="checkbox"> R$ 100 a R$ 200</label>
+                    <label><input type="checkbox"> Acima de R$ 200</label>
+                </div>
+            </div>
+        </aside>
+
+        <div class="shop-content">
+            <div class="shop-toolbar">
+                <span class="results-count"><strong id="result-count">0</strong> produtos encontrados</span>
+                <div class="shop-sort">
+                    <select id="sort-select">
+                        <option value="featured">Ordenar por: Destaque</option>
+                        <option value="price-asc">Menor Preço</option>
+                        <option value="price-desc">Maior Preço</option>
+                        <option value="rating">Melhor Avaliados</option>
+                    </select>
+                </div>
+            </div>
+            <div class="products-grid" id="category-products"></div>
+        </div>
+    </main>
+
+    <section class="size-guide" style="margin-top: 40px;">
+        <div class="container">
+            <div class="section-header">
+                <h2>TABELA DE <span class="highlight">MEDIDAS</span> PLUS SIZE</h2>
+                <p>Confira o tamanho certo para você</p>
+            </div>
+            <div class="sizes-row">
+                <div class="size-tag plus">G2</div>
+                <div class="size-tag plus">G3</div>
+                <div class="size-tag plus">G4</div>
+                <div class="size-tag plus">G5</div>
+                <div class="size-tag plus">G6</div>
+            </div>
+            <p style="text-align:center; margin-top: 24px; color: rgba(255,255,255,0.8);">Em dúvida? Chama no WhatsApp que a gente te ajuda a escolher!</p>
+        </div>
+    </section>
+
+    <section class="banner-cta">
+        <div class="container">
+            <div class="banner-content">
+                <span class="banner-tag">CONFORTO E ESTILO</span>
+                <div class="banner-text">
+                    <h2>Plus Size com <span class="highlight">ATITUDE</span></h2>
+                    <p>Roupas modernas, confortáveis e que valorizam todos os corpos. Venha conhecer nossa linha exclusiva!</p>
+                    <div class="banner-buttons">
+                        <a href="https://wa.me/5519997848623?text=Ol%C3%A1!%20Quero%20saber%20mais%20sobre%20a%20linha%20Plus%20Size." class="btn btn-whatsapp"><i class="fab fa-whatsapp"></i> Falar no WhatsApp</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <div class="logo-text footer-logo">
+                        <span class="logo-small">MS SHANZA MODAS</span>
+                        <span class="logo-main">LOJÃO DO <span class="highlight">BRÁS</span></span>
+                        <span class="logo-sub">CAMPINAS</span>
+                    </div>
+                    <p class="footer-about">A loja preferida das famílias de Campinas.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="https://wa.me/5519997848623"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>Categorias</h4>
+                    <ul>
+                        <li><a href="masculino.html">Moda Masculina</a></li>
+                        <li><a href="feminino.html">Moda Feminina</a></li>
+                        <li><a href="infantil.html">Moda Infantil</a></li>
+                        <li><a href="plus-size.html">Plus Size</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Atendimento</h4>
+                    <ul>
+                        <li><a href="contato.html">Fale Conosco</a></li>
+                        <li><a href="sobre.html">Sobre Nós</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Contato</h4>
+                    <ul class="contact-list">
+                        <li><i class="fab fa-whatsapp"></i> (19) 99784-8623</li>
+                        <li><i class="fab fa-whatsapp"></i> (19) 99701-8328</li>
+                        <li><i class="fas fa-clock"></i> Seg-Sáb: 9h às 19h</li>
+                        <li><i class="fas fa-clock"></i> Dom: 9h às 16h</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Lojão do Brás Campinas - MS Shanza Modas. Todos os direitos reservados. | <a href="admin.html" style="color:rgba(255,255,255,0.4); font-size:11px;"><i class="fas fa-lock"></i> Admin</a></p>
+            </div>
+        </div>
+    </footer>
+
+    <a href="https://wa.me/5519997848623" class="whatsapp-float" target="_blank">
+        <i class="fab fa-whatsapp"></i>
+        <span class="whatsapp-tooltip">Fale conosco!</span>
+    </a>
+
+    <div class="modal" id="quick-view-modal">
+        <div class="modal-content">
+            <button class="modal-close">&times;</button>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="js/products.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/script.js"></script>
+    <script src="js/category.js"></script>
+    <script src="js/translations.js"></script>
+    <script>initCategoryPage('plus-size');</script>
+</body>
+</html>

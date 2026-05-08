@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrar / Cadastrar | Lojão do Brás Campinas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .auth-wrapper {
+            min-height: 70vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            background: #f8f8f8;
+        }
+        .auth-box {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+        }
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 700;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .auth-tab.active {
+            color: #000;
+            border-bottom-color: #FFD500;
+        }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        .auth-form .form-group {
+            margin-bottom: 14px;
+        }
+        .auth-form label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .auth-form input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+        .auth-form input:focus {
+            border-color: #FFD500;
+        }
+        .auth-form button[type="submit"] {
+            width: 100%;
+            padding: 14px;
+            background: #000;
+            color: #FFD500;
+            border-radius: 50px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 12px;
+        }
+        .auth-form button[type="submit"]:hover {
+            background: #FFD500;
+            color: #000;
+        }
+        .form-error {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .form-success {
+            background: #dcfce7;
+            color: #16a34a;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="container top-bar-content">
+            <div class="top-bar-left">
+                <span><i class="fas fa-truck"></i> FRETE GRÁTIS para Campinas em compras acima de R$ 199,00</span>
+            </div>
+            <div class="top-bar-right">
+                <span><i class="fab fa-pix"></i> 5% OFF no PIX</span>
+            </div>
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="container header-content">
+            <a href="index.html" class="logo">
+                <div class="logo-text">
+                    <span class="logo-small">MS SHANZA MODAS</span>
+                    <span class="logo-main">LOJÃO DO <span class="highlight">BRÁS</span></span>
+                    <span class="logo-sub">CAMPINAS</span>
+                </div>
+            </a>
+            <div class="search-bar">
+                <input type="text" placeholder="O que você procura?">
+                <button><i class="fas fa-search"></i></button>
+            </div>
+            <div class="header-actions">
+                <a href="https://wa.me/5519997848623" class="header-action" target="_blank">
+                    <i class="fab fa-whatsapp"></i>
+                    <div><small>Atendimento</small><strong>WhatsApp</strong></div>
+                </a>
+                <a href="carrinho.html" class="header-action cart-btn">
+                    <i class="fas fa-shopping-bag"></i>
+                    <div><small>Sua sacola</small><strong><span class="cart-count">0</span> itens</strong></div>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <div class="container">
+            <ul class="nav-menu">
+                <li><a href="index.html"><i class="fas fa-home"></i> Início</a></li>
+                <li><a href="masculino.html">Masculino</a></li>
+                <li><a href="feminino.html">Feminino</a></li>
+                <li><a href="infantil.html">Infantil</a></li>
+                <li><a href="plus-size.html" class="highlight-link">Plus Size</a></li>
+                <li><a href="contato.html">Contato</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="auth-wrapper">
+        <div class="auth-box">
+            <div class="auth-tabs">
+                <div class="auth-tab active" data-tab="login">ENTRAR</div>
+                <div class="auth-tab" data-tab="register">CADASTRAR</div>
+            </div>
+
+            <div id="message-error" class="form-error"></div>
+            <div id="message-success" class="form-success"></div>
+
+            <form class="auth-form active" id="login-form">
+                <h2 style="font-family:'Bebas Neue',sans-serif; font-size:32px; margin-bottom:8px;">BEM-VINDO DE VOLTA!</h2>
+                <p style="color:#666; margin-bottom:20px; font-size:14px;">Entre na sua conta para acompanhar seus pedidos.</p>
+
+                <div class="form-group">
+                    <label>E-mail / Usuário</label>
+                    <input type="text" id="login-email" required placeholder="seu@email.com">
+                </div>
+                <div class="form-group">
+                    <label>Senha</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                </div>
+                <button type="submit"><i class="fas fa-sign-in-alt"></i> ENTRAR</button>
+                <p style="text-align:center; margin-top:16px; font-size:13px; color:#666;">
+                    Esqueceu a senha? <a href="https://wa.me/5519997848623" style="color:#000; font-weight:700;">Fale conosco</a>
+                </p>
+            </form>
+
+            <form class="auth-form" id="register-form">
+                <h2 style="font-family:'Bebas Neue',sans-serif; font-size:32px; margin-bottom:8px;">CRIAR CONTA</h2>
+                <p style="color:#666; margin-bottom:20px; font-size:14px;">Cadastre-se e ganhe <strong style="color:#dc2626;">10% OFF</strong> na primeira compra!</p>
+
+                <div class="form-group">
+                    <label>Nome Completo</label>
+                    <input type="text" id="reg-name" required placeholder="Seu nome">
+                </div>
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <input type="email" id="reg-email" required placeholder="seu@email.com">
+                </div>
+                <div class="form-group">
+                    <label>WhatsApp</label>
+                    <input type="tel" id="reg-phone" required placeholder="(19) 9 9999-9999">
+                </div>
+                <div class="form-group">
+                    <label>CPF (opcional)</label>
+                    <input type="text" id="reg-cpf" placeholder="000.000.000-00">
+                </div>
+                <div class="form-group">
+                    <label>Senha (mínimo 6 caracteres)</label>
+                    <input type="password" id="reg-password" required minlength="6" placeholder="••••••••">
+                </div>
+                <button type="submit"><i class="fas fa-user-plus"></i> CRIAR CONTA</button>
+                <p style="text-align:center; margin-top:16px; font-size:12px; color:#666;">
+                    Ao se cadastrar, você concorda com nossos <a href="#" style="color:#000;">Termos de Uso</a>
+                </p>
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer" style="margin-top:60px;">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2026 Lojão do Brás Campinas. Todos os direitos reservados. | <a href="admin.html" style="color:rgba(255,255,255,0.4); font-size:11px;"><i class="fas fa-lock"></i> Admin</a></p>
+            </div>
+        </div>
+    </footer>
+
+    <a href="https://wa.me/5519997848623" class="whatsapp-float" target="_blank">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+
+    <script src="js/products.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/script.js"></script>
+    <script src="js/translations.js"></script>
+    <script>
+        if (getCurrentUser()) {
+            window.location.href = 'minha-conta.html';
+        }
+
+        document.querySelectorAll('.auth-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab + '-form').classList.add('active');
+                document.getElementById('message-error').style.display = 'none';
+                document.getElementById('message-success').style.display = 'none';
+            });
+        });
+
+        function showError(msg) {
+            const el = document.getElementById('message-error');
+            el.textContent = msg;
+            el.style.display = 'block';
+            document.getElementById('message-success').style.display = 'none';
+        }
+
+        function showSuccess(msg) {
+            const el = document.getElementById('message-success');
+            el.textContent = msg;
+            el.style.display = 'block';
+            document.getElementById('message-error').style.display = 'none';
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            // Check admin credentials first (admin can login with username OR email field)
+            if (adminLogin(email, password)) {
+                showSuccess('Login Admin detectado! Redirecionando para o painel...');
+                setTimeout(() => window.location.href = 'admin-dashboard.html', 800);
+                return;
+            }
+
+            // Otherwise normal user login
+            const result = loginUser(email, password);
+            if (result.success) {
+                showSuccess('Login realizado! Redirecionando...');
+                setTimeout(() => window.location.href = 'minha-conta.html', 800);
+            } else {
+                showError(result.message);
+            }
+        });
+
+        document.getElementById('register-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const userData = {
+                name: document.getElementById('reg-name').value.trim(),
+                email: document.getElementById('reg-email').value.trim(),
+                phone: document.getElementById('reg-phone').value.trim(),
+                cpf: document.getElementById('reg-cpf').value.trim(),
+                password: document.getElementById('reg-password').value
+            };
+            const result = registerUser(userData);
+            if (result.success) {
+                loginUser(userData.email, userData.password);
+                showSuccess('Cadastro realizado! Use o cupom PRIMEIRACOMPRA para 15% OFF!');
+                setTimeout(() => window.location.href = 'minha-conta.html', 1500);
+            } else {
+                showError(result.message);
+            }
+        });
+
+        const phone = document.getElementById('reg-phone');
+        phone.addEventListener('input', (e) => {
+            let v = e.target.value.replace(/\D/g, '');
+            if (v.length > 11) v = v.slice(0, 11);
+            if (v.length > 6) v = v.replace(/(\d{2})(\d{1})(\d{4})(\d{0,4})/, '($1) $2 $3-$4');
+            else if (v.length > 2) v = v.replace(/(\d{2})(\d{0,5})/, '($1) $2');
+            e.target.value = v;
+        });
+
+        const cpf = document.getElementById('reg-cpf');
+        cpf.addEventListener('input', (e) => {
+            let v = e.target.value.replace(/\D/g, '');
+            if (v.length > 11) v = v.slice(0, 11);
+            if (v.length > 9) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/, '$1.$2.$3-$4');
+            else if (v.length > 6) v = v.replace(/(\d{3})(\d{3})(\d{0,3})/, '$1.$2.$3');
+            else if (v.length > 3) v = v.replace(/(\d{3})(\d{0,3})/, '$1.$2');
+            e.target.value = v;
+        });
+    </script>
+</body>
+</html>

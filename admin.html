@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | Lojão do Brás Campinas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="admin-body">
+
+    <div class="admin-login-wrapper">
+        <div class="admin-login-box">
+            <div class="admin-login-logo">
+                <div class="logo-text">
+                    <span class="logo-small">MS SHANZA MODAS</span>
+                    <span class="logo-main">LOJÃO DO <span class="highlight">BRÁS</span></span>
+                    <span class="logo-sub">CAMPINAS</span>
+                </div>
+            </div>
+
+            <h2><i class="fas fa-lock"></i> ÁREA ADMINISTRATIVA</h2>
+            <p>Faça login para gerenciar a loja</p>
+
+            <div id="login-error" class="admin-error" style="display:none;"></div>
+
+            <form id="admin-login-form">
+                <div class="admin-form-group">
+                    <label>Usuário</label>
+                    <input type="text" id="username" placeholder="admin" required autocomplete="username">
+                </div>
+                <div class="admin-form-group">
+                    <label>Senha</label>
+                    <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="admin-btn">
+                    <i class="fas fa-sign-in-alt"></i> ENTRAR
+                </button>
+            </form>
+
+            <div class="admin-credentials-hint">
+                <i class="fas fa-info-circle"></i> <strong>Credenciais Padrão:</strong><br>
+                Usuário: <strong>admin</strong> | Senha: <strong>REMOVED-PASSWORD</strong><br>
+                <small style="color:#999;">(Altere após o primeiro login em Configurações)</small>
+            </div>
+
+            <div style="text-align:center; margin-top: 20px;">
+                <a href="index.html" style="color:#666; font-size:13px;">
+                    <i class="fas fa-arrow-left"></i> Voltar para a loja
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/products.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/translations.js"></script>
+    <script>
+        if (isAdminLoggedIn()) {
+            window.location.href = 'admin-dashboard.html';
+        }
+
+        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const errorBox = document.getElementById('login-error');
+
+            if (adminLogin(username, password)) {
+                errorBox.style.display = 'none';
+                window.location.href = 'admin-dashboard.html';
+            } else {
+                errorBox.textContent = 'Usuário ou senha incorretos. Tente novamente.';
+                errorBox.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

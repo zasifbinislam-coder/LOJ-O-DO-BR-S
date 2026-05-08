@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo | Lojão do Brás Campinas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="admin-body">
+
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <aside class="admin-sidebar" id="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <div class="logo-text">
+                    <span class="logo-small">MS SHANZA MODAS</span>
+                    <span class="logo-main">LOJÃO DO <span class="highlight">BRÁS</span></span>
+                </div>
+                <small><i class="fas fa-shield-halved"></i> ADMIN</small>
+            </div>
+            <nav class="admin-nav">
+                <div class="admin-nav-item active" data-section="dashboard">
+                    <i class="fas fa-chart-line"></i> Dashboard
+                </div>
+                <div class="admin-nav-item" data-section="products">
+                    <i class="fas fa-box"></i> Produtos
+                </div>
+                <div class="admin-nav-item" data-section="orders">
+                    <i class="fas fa-shopping-cart"></i> Pedidos
+                </div>
+                <div class="admin-nav-item" data-section="customers">
+                    <i class="fas fa-users"></i> Clientes
+                </div>
+                <div class="admin-nav-item" data-section="coupons">
+                    <i class="fas fa-ticket"></i> Cupons
+                </div>
+                <div class="admin-nav-item" data-section="banners">
+                    <i class="fas fa-image"></i> Banners
+                </div>
+                <div class="admin-nav-item" data-section="settings">
+                    <i class="fas fa-cog"></i> Configurações
+                </div>
+                <div class="admin-nav-item" data-section="backup">
+                    <i class="fas fa-database"></i> Backup
+                </div>
+            </nav>
+            <div class="admin-sidebar-footer">
+                <a href="index.html" target="_blank" class="admin-nav-item" style="border-left:none;">
+                    <i class="fas fa-external-link-alt"></i> Ver Loja
+                </a>
+                <div class="admin-nav-item" id="logout-btn" style="border-left:none; color:#dc2626;">
+                    <i class="fas fa-sign-out-alt"></i> Sair
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <div class="admin-topbar">
+                <div>
+                    <button class="admin-mobile-toggle" id="mobile-toggle"><i class="fas fa-bars"></i></button>
+                    <h1 id="page-title">DASHBOARD</h1>
+                    <p class="breadcrumb">Painel Administrativo / <span id="breadcrumb">Dashboard</span></p>
+                </div>
+                <div>
+                    <span style="color:#666; font-size:13px;"><i class="far fa-calendar"></i> <span id="current-date"></span></span>
+                </div>
+            </div>
+
+            <!-- DASHBOARD -->
+            <section class="content-section" id="section-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-label">Produtos no Catálogo</div>
+                                <div class="stat-card-value" id="stat-products">0</div>
+                            </div>
+                            <div class="stat-card-icon"><i class="fas fa-box"></i></div>
+                        </div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-label">Receita Total</div>
+                                <div class="stat-card-value" id="stat-revenue">R$ 0,00</div>
+                            </div>
+                            <div class="stat-card-icon"><i class="fas fa-dollar-sign"></i></div>
+                        </div>
+                    </div>
+                    <div class="stat-card blue">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-label">Pedidos</div>
+                                <div class="stat-card-value" id="stat-orders">0</div>
+                                <div class="stat-card-trend" id="stat-pending-trend"></div>
+                            </div>
+                            <div class="stat-card-icon"><i class="fas fa-shopping-cart"></i></div>
+                        </div>
+                    </div>
+                    <div class="stat-card purple">
+                        <div class="stat-card-header">
+                            <div>
+                                <div class="stat-card-label">Clientes Cadastrados</div>
+                                <div class="stat-card-value" id="stat-users">0</div>
+                            </div>
+                            <div class="stat-card-icon"><i class="fas fa-users"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:2fr 1fr; gap:24px;" class="dashboard-grid">
+                    <div class="admin-panel">
+                        <div class="panel-header">
+                            <h2><i class="fas fa-clock"></i> Pedidos Recentes</h2>
+                            <button class="admin-btn admin-btn-secondary admin-btn-small" data-section="orders">VER TODOS</button>
+                        </div>
+                        <div id="recent-orders-table"></div>
+                    </div>
+
+                    <div class="admin-panel" style="border-left: 4px solid #dc2626;">
+                        <div class="panel-header">
+                            <h2><i class="fas fa-exclamation-triangle" style="color:#dc2626;"></i> Estoque Baixo</h2>
+                        </div>
+                        <div id="low-stock-list"></div>
+                    </div>
+                </div>
+
+                <div class="admin-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-chart-bar"></i> Produtos por Categoria</h2>
+                    </div>
+                    <div id="category-stats" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px;"></div>
+                </div>
+            </section>
+
+            <!-- PRODUCTS -->
+            <section class="content-section" id="section-products" style="display:none;">
+                <div class="admin-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-box"></i> Gerenciar Produtos</h2>
+                        <div class="panel-actions">
+                            <div class="admin-search">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="product-search" placeholder="Buscar produto...">
+                            </div>
+                            <select id="filter-category" class="admin-form-group" style="padding:10px;border:1px solid #e0e0e0;border-radius:8px;">
+                                <option value="">Todas Categorias</option>
+                                <option value="masculino">Masculino</option>
+                                <option value="feminino">Feminino</option>
+                                <option value="infantil">Infantil</option>
+                                <option value="plus-size">Plus Size</option>
+                                <option value="acessorios">Acessórios</option>
+                                <option value="calcados">Calçados</option>
+                                <option value="lingerie">Lingerie</option>
+                            </select>
+                            <button class="admin-btn admin-btn-small" onclick="openProductModal()">
+                                <i class="fas fa-plus"></i> NOVO PRODUTO
+                            </button>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Imagem</th>
+                                    <th>Nome</th>
+                                    <th>Categoria</th>
+                                    <th>Preço</th>
+                                    <th>Estoque</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="products-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ORDERS -->
+            <section class="content-section" id="section-orders" style="display:none;">
+                <div class="admin-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-shopping-cart"></i> Gerenciar Pedidos</h2>
+                        <div class="panel-actions">
+                            <select id="filter-order-status" style="padding:10px;border:1px solid #e0e0e0;border-radius:8px;">
+                                <option value="">Todos Status</option>
+                                <option value="pending">Aguardando Pagamento</option>
+                                <option value="processing">Em Separação</option>
+                                <option value="shipped">Enviado</option>
+                                <option value="delivered">Entregue</option>
+                                <option value="cancelled">Cancelado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Pedido</th>
+                                    <th>Cliente</th>
+                                    <th>Data</th>
+                                    <th>Itens</th>
+                                    <th>Total</th>
+                                    <th>Pagamento</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CUSTOMERS -->
+            <section class="content-section" id="section-customers" style="display:none;">
+                <div class="admin-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-users"></i> Clientes Cadastrados</h2>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>E-mail</th>
+                                    <th>Telefone</th>
+                                    <th>Cadastro</th>
+                                    <th>Pedidos</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customers-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COUPONS -->
+            <section class="content-section" id="section-coupons" style="display:none;">
+                <div class="admin-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-ticket"></i> Cupons de Desconto</h2>
+                        <button class="admin-btn admin-btn-small" onclick="openCouponModal()">
+                            <i class="fas fa-plus"></i> NOVO CUPOM
+                        </button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Descrição</th>
+                                    <th>Tipo</th>
+                                    <th>Desconto</th>
+                                    <th>Valor Mínimo</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="coupons-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BANNERS -->
+            <section class="content-section" id="section-banners" style="display:none;">
+                <div class="admin-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-image"></i> Banners da Home</h2>
+                        <button class="admin-btn admin-btn-small" onclick="addBanner()">
+                            <i class="fas fa-plus"></i> ADICIONAR BANNER
+                        </button>
+                    </div>
+                    <div id="banners-list"></div>
+                </div>
+            </section>
+
+            <!-- SETTINGS -->
+            <section class="content-section" id="section-settings" style="display:none;">
+                <div class="admin-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-cog"></i> Configurações da Loja</h2>
+                    </div>
+                    <form id="settings-form">
+                        <div class="admin-tabs">
+                            <div class="admin-tab active" data-tab="general">Geral</div>
+                            <div class="admin-tab" data-tab="contact">Contato</div>
+                            <div class="admin-tab" data-tab="payment">Pagamentos</div>
+                            <div class="admin-tab" data-tab="security">Segurança</div>
+                        </div>
+
+                        <div class="tab-content active" id="tab-general">
+                            <div class="admin-form-grid">
+                                <div class="admin-form-group">
+                                    <label>Nome da Loja</label>
+                                    <input type="text" name="storeName">
+                                </div>
+                                <div class="admin-form-group">
+                                    <label>Sub-nome (Razão Social)</label>
+                                    <input type="text" name="subName">
+                                </div>
+                                <div class="admin-form-group">
+                                    <label>CNPJ</label>
+                                    <input type="text" name="cnpj">
+                                </div>
+                                <div class="admin-form-group">
+                                    <label>Instagram</label>
+                                    <input type="text" name="instagram">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-content" id="tab-contact">
+                            <div class="admin-form-grid">
+                                <div class="admin-form-group">
+                                    <label>WhatsApp 1</label>
+                                    <input type="text" name="phone1">
+                                </div>
+                                <div class="admin-form-group">
+                                    <label>WhatsApp 2</label>
+                                    <input type="text" name="phone2">
+                                </div>
+                                <div class="admin-form-group full">
+                                    <label>Endereço Loja Matriz</label>
+                                    <input type="text" name="address1">
+                                </div>
+                                <div class="admin-form-group full">
+                                    <label>Endereço Loja 2</label>
+                                    <input type="text" name="address2">
+                                </div>
+                                <div class="admin-form-group full">
+                                    <label>Horário de Funcionamento</label>
+                                    <input type="text" name="hours">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-content" id="tab-payment">
+                            <div class="admin-form-grid">
+                                <div class="admin-form-group">
+                                    <label>Chave PIX</label>
+                                    <input type="text" name="pixKey">
+                                </div>
+                                <div class="admin-form-group">
+                                    <label>Desconto PIX (%)</label>
+                                    <input type="number" name="pixDiscount" min="0" max="50">
+                                </div>
+                                <div class="admin-form-group">
+                                    <label>Valor Mínimo Frete Grátis (R$)</label>
+                                    <input type="number" name="freeShippingMin" min="0">
+                                </div>
+                                <div class="admin-form-group">
+                                    <label>Máximo de Parcelas</label>
+                                    <input type="number" name="maxInstallments" min="1" max="24">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-content" id="tab-security">
+                            <div class="admin-form-grid">
+                                <div class="admin-form-group">
+                                    <label>Usuário Admin</label>
+                                    <input type="text" name="adminUsername">
+                                </div>
+                                <div class="admin-form-group">
+                                    <label>Senha Admin</label>
+                                    <input type="password" name="adminPassword">
+                                </div>
+                                <div class="admin-form-group full" style="background:#fef3c7;padding:14px;border-radius:8px;border-left:4px solid #f59e0b;">
+                                    <i class="fas fa-exclamation-triangle" style="color:#f59e0b;"></i>
+                                    <strong>Importante:</strong> Anote suas credenciais. Após salvar, você precisará usar a nova senha no próximo login.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:20px;">
+                            <button type="submit" class="admin-btn admin-btn-success">
+                                <i class="fas fa-save"></i> SALVAR ALTERAÇÕES
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- BACKUP -->
+            <section class="content-section" id="section-backup" style="display:none;">
+                <div class="admin-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-database"></i> Backup e Restauração</h2>
+                    </div>
+                    <p style="margin-bottom:20px; color:#666;">Faça backup dos dados da loja ou restaure a partir de um arquivo.</p>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;" class="backup-grid">
+                        <div style="padding:24px; background:#dcfce7; border-radius:8px;">
+                            <h3 style="margin-bottom:12px;"><i class="fas fa-download" style="color:#16a34a;"></i> Exportar Dados</h3>
+                            <p style="font-size:14px; color:#666; margin-bottom:16px;">Baixe um arquivo JSON com todos os dados (produtos, pedidos, clientes, cupons, configurações).</p>
+                            <button class="admin-btn admin-btn-success" onclick="exportToFile()">
+                                <i class="fas fa-download"></i> BAIXAR BACKUP
+                            </button>
+                        </div>
+                        <div style="padding:24px; background:#dbeafe; border-radius:8px;">
+                            <h3 style="margin-bottom:12px;"><i class="fas fa-upload" style="color:#3b82f6;"></i> Importar Dados</h3>
+                            <p style="font-size:14px; color:#666; margin-bottom:16px;">Restaure os dados a partir de um arquivo de backup. Os dados atuais serão substituídos.</p>
+                            <input type="file" id="import-file" accept=".json" style="margin-bottom:12px;">
+                            <button class="admin-btn" onclick="importFromFile()" style="background:#3b82f6;color:white;">
+                                <i class="fas fa-upload"></i> RESTAURAR
+                            </button>
+                        </div>
+                    </div>
+                    <div style="margin-top:24px; padding:24px; background:#fee2e2; border-radius:8px; border-left:4px solid #dc2626;">
+                        <h3 style="margin-bottom:12px; color:#dc2626;"><i class="fas fa-exclamation-triangle"></i> Zona de Perigo</h3>
+                        <p style="font-size:14px; color:#666; margin-bottom:16px;">Esta ação irá apagar TODOS os dados (produtos, pedidos, clientes). Use com cuidado!</p>
+                        <button class="admin-btn admin-btn-danger" onclick="resetData()">
+                            <i class="fas fa-trash"></i> RESETAR TODOS OS DADOS
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Product Modal -->
+    <div class="admin-modal" id="product-modal">
+        <div class="admin-modal-content">
+            <div class="admin-modal-header">
+                <h2 id="product-modal-title"><i class="fas fa-plus"></i> Novo Produto</h2>
+                <button class="modal-close" onclick="closeProductModal()" style="background:#000;color:#FFD500;">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <form id="product-form">
+                    <input type="hidden" id="product-id">
+                    <div class="admin-form-grid">
+                        <div class="admin-form-group full">
+                            <label>Nome do Produto *</label>
+                            <input type="text" id="p-name" required placeholder="Ex: Camiseta Masculina Básica">
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label>Categoria *</label>
+                            <select id="p-category" required>
+                                <option value="">Selecione</option>
+                                <option value="masculino">Masculino</option>
+                                <option value="feminino">Feminino</option>
+                                <option value="infantil">Infantil</option>
+                                <option value="plus-size">Plus Size</option>
+                                <option value="acessorios">Acessórios</option>
+                                <option value="calcados">Calçados</option>
+                                <option value="lingerie">Lingerie</option>
+                            </select>
+                        </div>
+                        <div class="admin-form-group">
+                            <label>Subcategoria *</label>
+                            <input type="text" id="p-subcategory" required placeholder="Ex: camisetas, calcas, vestidos">
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label>Preço de Venda (R$) *</label>
+                            <input type="number" id="p-price" step="0.01" min="0" required placeholder="0,00">
+                        </div>
+                        <div class="admin-form-group">
+                            <label>Preço Original "De" (R$)</label>
+                            <input type="number" id="p-old-price" step="0.01" min="0" placeholder="0,00">
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label>Estoque *</label>
+                            <input type="number" id="p-stock" min="0" required placeholder="0">
+                        </div>
+                        <div class="admin-form-group">
+                            <label>Selo / Badge</label>
+                            <select id="p-badge">
+                                <option value="">Nenhum</option>
+                                <option value="OFERTA">OFERTA</option>
+                                <option value="NOVO">NOVO</option>
+                                <option value="MAIS VENDIDO">MAIS VENDIDO</option>
+                                <option value="COMBO">COMBO</option>
+                                <option value="KIT">KIT</option>
+                                <option value="EXCLUSIVO">EXCLUSIVO</option>
+                            </select>
+                        </div>
+
+                        <div class="admin-form-group full">
+                            <label>URL da Imagem *</label>
+                            <input type="text" id="p-image" required placeholder="https://exemplo.com/imagem.jpg" oninput="previewImage()">
+                            <small style="color:#666;font-size:12px;">Cole o link de uma imagem (Unsplash, Imgur, etc.) ou use upload abaixo.</small>
+                        </div>
+                        <div class="admin-form-group full">
+                            <label>Ou faça upload de imagem do computador</label>
+                            <input type="file" id="p-image-file" accept="image/*" onchange="uploadImage(event)">
+                        </div>
+
+                        <div class="admin-form-group full">
+                            <label>Pré-visualização</label>
+                            <div class="image-preview" id="image-preview">
+                                <span class="placeholder">A imagem aparecerá aqui</span>
+                            </div>
+                        </div>
+
+                        <div class="admin-form-group full">
+                            <label>Tamanhos Disponíveis</label>
+                            <div class="tag-input-wrapper">
+                                <input type="text" id="size-input" placeholder="Ex: P, M, G, GG, 38, 40">
+                                <button type="button" class="admin-btn admin-btn-small" onclick="addTag('sizes')">+</button>
+                            </div>
+                            <div class="tag-list" id="sizes-list"></div>
+                        </div>
+
+                        <div class="admin-form-group full">
+                            <label>Cores Disponíveis</label>
+                            <div class="tag-input-wrapper">
+                                <input type="text" id="color-input" placeholder="Ex: Preto, Branco, Azul">
+                                <button type="button" class="admin-btn admin-btn-small" onclick="addTag('colors')">+</button>
+                            </div>
+                            <div class="tag-list" id="colors-list"></div>
+                        </div>
+
+                        <div class="admin-form-group full">
+                            <label>Opções</label>
+                            <div class="checkbox-group">
+                                <label><input type="checkbox" id="p-featured"> Produto em Destaque</label>
+                                <label><input type="checkbox" id="p-bestseller"> Mais Vendido</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="admin-modal-footer">
+                <button class="admin-btn admin-btn-secondary admin-btn-small" onclick="closeProductModal()">CANCELAR</button>
+                <button class="admin-btn admin-btn-success admin-btn-small" onclick="saveProduct()">
+                    <i class="fas fa-save"></i> SALVAR PRODUTO
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Coupon Modal -->
+    <div class="admin-modal" id="coupon-modal">
+        <div class="admin-modal-content" style="max-width:500px;">
+            <div class="admin-modal-header">
+                <h2 id="coupon-modal-title"><i class="fas fa-ticket"></i> Novo Cupom</h2>
+                <button class="modal-close" onclick="closeCouponModal()" style="background:#000;color:#FFD500;">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <input type="hidden" id="coupon-original-code">
+                <div class="admin-form-group">
+                    <label>Código do Cupom *</label>
+                    <input type="text" id="c-code" required placeholder="Ex: BRAS10" style="text-transform:uppercase;">
+                </div>
+                <div class="admin-form-group">
+                    <label>Descrição *</label>
+                    <input type="text" id="c-label" required placeholder="Ex: 10% OFF na primeira compra">
+                </div>
+                <div class="admin-form-group">
+                    <label>Tipo *</label>
+                    <select id="c-type" required>
+                        <option value="percent">Desconto Percentual</option>
+                        <option value="shipping">Frete Grátis</option>
+                    </select>
+                </div>
+                <div class="admin-form-group">
+                    <label>Valor do Desconto (%) *</label>
+                    <input type="number" id="c-discount" min="0" max="100" step="1" required placeholder="10">
+                </div>
+                <div class="admin-form-group">
+                    <label>Valor Mínimo da Compra (R$)</label>
+                    <input type="number" id="c-min" min="0" step="0.01" placeholder="0">
+                </div>
+                <div class="admin-form-group">
+                    <label><input type="checkbox" id="c-active" checked> Cupom Ativo</label>
+                </div>
+            </div>
+            <div class="admin-modal-footer">
+                <button class="admin-btn admin-btn-secondary admin-btn-small" onclick="closeCouponModal()">CANCELAR</button>
+                <button class="admin-btn admin-btn-success admin-btn-small" onclick="saveCoupon()">
+                    <i class="fas fa-save"></i> SALVAR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Detail Modal -->
+    <div class="admin-modal" id="order-modal">
+        <div class="admin-modal-content">
+            <div class="admin-modal-header">
+                <h2 id="order-modal-title"><i class="fas fa-receipt"></i> Detalhes do Pedido</h2>
+                <button class="modal-close" onclick="closeOrderModal()" style="background:#000;color:#FFD500;">&times;</button>
+            </div>
+            <div class="admin-modal-body" id="order-modal-body"></div>
+        </div>
+    </div>
+
+    <script src="js/products.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/translations.js"></script>
+</body>
+</html>

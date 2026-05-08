@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sacola de Compras | Lojão do Brás Campinas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="container top-bar-content">
+            <div class="top-bar-left">
+                <span><i class="fas fa-truck"></i> FRETE GRÁTIS para Campinas em compras acima de R$ 199,00</span>
+            </div>
+            <div class="top-bar-right">
+                <span><i class="fab fa-pix"></i> 5% OFF no PIX</span>
+            </div>
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="container header-content">
+            <a href="index.html" class="logo">
+                <div class="logo-text">
+                    <span class="logo-small">MS SHANZA MODAS</span>
+                    <span class="logo-main">LOJÃO DO <span class="highlight">BRÁS</span></span>
+                    <span class="logo-sub">CAMPINAS</span>
+                </div>
+            </a>
+            <div class="search-bar">
+                <input type="text" placeholder="O que você procura?">
+                <button><i class="fas fa-search"></i></button>
+            </div>
+            <div class="header-actions">
+                <a href="https://wa.me/5519997848623" class="header-action" target="_blank">
+                    <i class="fab fa-whatsapp"></i>
+                    <div><small>Atendimento</small><strong>WhatsApp</strong></div>
+                </a>
+                <a href="#" class="header-action" id="user-account">
+                    <i class="far fa-user"></i>
+                    <div><small>Olá, entre ou</small><strong>Cadastre-se</strong></div>
+                </a>
+                <a href="carrinho.html" class="header-action cart-btn">
+                    <i class="fas fa-shopping-bag"></i>
+                    <div><small>Sua sacola</small><strong><span class="cart-count">0</span> itens</strong></div>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <div class="container">
+            <ul class="nav-menu">
+                <li><a href="index.html"><i class="fas fa-home"></i> Início</a></li>
+                <li><a href="masculino.html">Masculino</a></li>
+                <li><a href="feminino.html">Feminino</a></li>
+                <li><a href="infantil.html">Infantil</a></li>
+                <li><a href="plus-size.html" class="highlight-link">Plus Size</a></li>
+                <li><a href="index.html#promocoes" class="promo-link">Promoções <i class="fas fa-fire"></i></a></li>
+                <li><a href="contato.html">Contato</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="page-banner">
+        <div class="container">
+            <h1>SUA <span class="highlight">SACOLA</span></h1>
+            <p class="breadcrumb"><a href="index.html">Início</a> / Sacola de Compras</p>
+        </div>
+    </section>
+
+    <main class="container cart-page">
+        <div class="cart-layout" id="cart-layout">
+            <!-- Cart contents injected by JS -->
+        </div>
+    </main>
+
+    <!-- Checkout Modal -->
+    <div class="modal" id="checkout-modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <button class="modal-close" onclick="closeCheckoutModal()">&times;</button>
+            <div class="modal-body">
+                <h2 style="font-family:'Bebas Neue',sans-serif; font-size:36px; margin-bottom:8px;">FINALIZAR <span class="highlight" style="color:#FFD500; background:#000; padding:2px 8px;">COMPRA</span></h2>
+                <p style="color:#666; margin-bottom:24px;">Escolha sua forma de pagamento preferida</p>
+
+                <div class="payment-method-list" id="payment-methods">
+                    <div class="payment-option" data-method="pix">
+                        <div class="payment-option-icon" style="color:#32BCAD;"><i class="fab fa-pix"></i></div>
+                        <div class="payment-option-info">
+                            <strong>PIX <span style="background:#E11D48;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-left:6px;">5% OFF</span></strong>
+                            <small>Aprovação instantânea</small>
+                        </div>
+                        <div class="payment-option-radio"></div>
+                    </div>
+                    <div class="payment-option" data-method="credit">
+                        <div class="payment-option-icon"><i class="fas fa-credit-card"></i></div>
+                        <div class="payment-option-info">
+                            <strong>Cartão de Crédito</strong>
+                            <small>Em até 10x sem juros</small>
+                        </div>
+                        <div class="payment-option-radio"></div>
+                    </div>
+                    <div class="payment-option" data-method="boleto">
+                        <div class="payment-option-icon"><i class="fas fa-barcode"></i></div>
+                        <div class="payment-option-info">
+                            <strong>Boleto Bancário</strong>
+                            <small>Vencimento em 3 dias úteis</small>
+                        </div>
+                        <div class="payment-option-radio"></div>
+                    </div>
+                    <div class="payment-option" data-method="debit">
+                        <div class="payment-option-icon"><i class="fas fa-money-check-alt"></i></div>
+                        <div class="payment-option-info">
+                            <strong>Cartão de Débito</strong>
+                            <small>Aprovação na hora</small>
+                        </div>
+                        <div class="payment-option-radio"></div>
+                    </div>
+                    <div class="payment-option" data-method="mercadopago">
+                        <div class="payment-option-icon" style="color:#00B1EA;"><i class="fas fa-money-bill-transfer"></i></div>
+                        <div class="payment-option-info">
+                            <strong>Mercado Pago</strong>
+                            <small>Carteira digital segura</small>
+                        </div>
+                        <div class="payment-option-radio"></div>
+                    </div>
+                    <div class="payment-option" data-method="whatsapp">
+                        <div class="payment-option-icon" style="color:#25D366;"><i class="fab fa-whatsapp"></i></div>
+                        <div class="payment-option-info">
+                            <strong>Finalizar pelo WhatsApp</strong>
+                            <small>Atendimento personalizado</small>
+                        </div>
+                        <div class="payment-option-radio"></div>
+                    </div>
+                </div>
+
+                <div id="payment-details" style="margin-top:20px;"></div>
+
+                <button class="checkout-btn" id="confirm-payment" disabled style="margin-top:24px;">
+                    <i class="fas fa-lock"></i> CONFIRMAR PAGAMENTO
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .payment-method-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .payment-option {
+            display: grid;
+            grid-template-columns: 50px 1fr 24px;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .payment-option:hover {
+            border-color: #FFD500;
+            background: #fffce8;
+        }
+        .payment-option.selected {
+            border-color: #000;
+            background: #fffce8;
+        }
+        .payment-option-icon {
+            font-size: 32px;
+            color: #000;
+            text-align: center;
+        }
+        .payment-option-info strong {
+            display: block;
+            font-size: 15px;
+        }
+        .payment-option-info small {
+            color: #666;
+            font-size: 12px;
+        }
+        .payment-option-radio {
+            width: 22px;
+            height: 22px;
+            border: 2px solid #ccc;
+            border-radius: 50%;
+            position: relative;
+        }
+        .payment-option.selected .payment-option-radio {
+            border-color: #000;
+        }
+        .payment-option.selected .payment-option-radio::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 12px;
+            height: 12px;
+            background: #FFD500;
+            border-radius: 50%;
+        }
+        .pix-qr {
+            text-align: center;
+            padding: 24px;
+            background: #f0fdf4;
+            border-radius: 8px;
+            border: 2px dashed #16a34a;
+        }
+        .pix-qr i {
+            font-size: 80px;
+            color: #32BCAD;
+        }
+        .pix-key {
+            background: #fff;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 12px 0;
+            font-family: monospace;
+            font-size: 14px;
+            border: 1px solid #ddd;
+            word-break: break-all;
+        }
+        .credit-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .credit-form .full {
+            grid-column: span 2;
+        }
+        .credit-form input,
+        .credit-form select {
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        .installments-list {
+            background: #fffce8;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #FFD500;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+    </style>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <div class="logo-text footer-logo">
+                        <span class="logo-small">MS SHANZA MODAS</span>
+                        <span class="logo-main">LOJÃO DO <span class="highlight">BRÁS</span></span>
+                        <span class="logo-sub">CAMPINAS</span>
+                    </div>
+                    <p class="footer-about">A loja preferida das famílias de Campinas.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="https://wa.me/5519997848623"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>Categorias</h4>
+                    <ul>
+                        <li><a href="masculino.html">Moda Masculina</a></li>
+                        <li><a href="feminino.html">Moda Feminina</a></li>
+                        <li><a href="infantil.html">Moda Infantil</a></li>
+                        <li><a href="plus-size.html">Plus Size</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Atendimento</h4>
+                    <ul>
+                        <li><a href="contato.html">Fale Conosco</a></li>
+                        <li><a href="sobre.html">Sobre Nós</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Contato</h4>
+                    <ul class="contact-list">
+                        <li><i class="fab fa-whatsapp"></i> (19) 99784-8623</li>
+                        <li><i class="fab fa-whatsapp"></i> (19) 99701-8328</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Lojão do Brás Campinas. Todos os direitos reservados. | <a href="admin.html" style="color:rgba(255,255,255,0.4); font-size:11px;"><i class="fas fa-lock"></i> Admin</a></p>
+            </div>
+        </div>
+    </footer>
+
+    <a href="https://wa.me/5519997848623" class="whatsapp-float" target="_blank">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+
+    <script src="js/products.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/script.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/translations.js"></script>
+</body>
+</html>
