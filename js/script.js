@@ -404,7 +404,12 @@ function initAccountBtn() {
 }
 
 // ===== Initialize =====
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    // Bootstrap database from Supabase first
+    if (typeof DB !== 'undefined') {
+        await DB.bootstrap();
+    }
+
     updateCartCount();
     initSlider();
     initSearch();
@@ -419,4 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('bestsellers-products')) {
         renderProducts(getBestsellers(), 'bestsellers-products');
     }
+
+    // Notify other scripts that DB is ready
+    document.dispatchEvent(new Event('db-ready'));
 });

@@ -12,8 +12,11 @@ let activeFilters = {
 };
 let currentSort = 'featured';
 
-function initCategoryPage(category) {
+async function initCategoryPage(category) {
     currentCategory = category;
+    if (typeof DB !== 'undefined') {
+        await DB.bootstrap();
+    }
     renderCategoryProducts();
     bindFilterEvents();
     bindSortEvents();

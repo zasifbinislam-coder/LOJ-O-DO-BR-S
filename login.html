@@ -226,6 +226,9 @@
         <i class="fab fa-whatsapp"></i>
     </a>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/db.js"></script>
     <script src="js/products.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/script.js"></script>
@@ -260,10 +263,16 @@
             document.getElementById('message-error').style.display = 'none';
         }
 
-        document.getElementById('login-form').addEventListener('submit', (e) => {
+        // Bootstrap DB first
+        (async () => { if (typeof DB !== 'undefined') await DB.bootstrap(); })();
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
+
+            // Ensure DB is ready before checking admin/user
+            if (typeof DB !== 'undefined') await DB.bootstrap();
 
             // Check admin credentials first (admin can login with username OR email field)
             if (adminLogin(email, password)) {
@@ -273,7 +282,7 @@
             }
 
             // Otherwise normal user login
-            const result = loginUser(email, password);
+            const result = await loginUser(email, password);
             if (result.success) {
                 showSuccess('Login realizado! Redirecionando...');
                 setTimeout(() => window.location.href = 'minha-conta.html', 800);
@@ -282,7 +291,7 @@
             }
         });
 
-        document.getElementById('register-form').addEventListener('submit', (e) => {
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const userData = {
                 name: document.getElementById('reg-name').value.trim(),
@@ -291,9 +300,10 @@
                 cpf: document.getElementById('reg-cpf').value.trim(),
                 password: document.getElementById('reg-password').value
             };
-            const result = registerUser(userData);
+            if (typeof DB !== 'undefined') await DB.bootstrap();
+            const result = await registerUser(userData);
             if (result.success) {
-                loginUser(userData.email, userData.password);
+                await loginUser(userData.email, userData.password);
                 showSuccess('Cadastro realizado! Use o cupom PRIMEIRACOMPRA para 15% OFF!');
                 setTimeout(() => window.location.href = 'minha-conta.html', 1500);
             } else {

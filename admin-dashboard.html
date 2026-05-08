@@ -413,6 +413,13 @@
                             </button>
                         </div>
                     </div>
+                    <div style="margin-top:24px; padding:24px; background:#fffce8; border-radius:8px; border-left:4px solid #FFD500;">
+                        <h3 style="margin-bottom:12px;"><i class="fas fa-seedling" style="color:#16a34a;"></i> Catálogo Inicial (Seed)</h3>
+                        <p style="font-size:14px; color:#666; margin-bottom:16px;">Use isto na <strong>primeira vez</strong> para popular o catálogo com 54 produtos de exemplo. Não duplica se já existirem produtos.</p>
+                        <button class="admin-btn admin-btn-success" onclick="seedDefaultProducts()">
+                            <i class="fas fa-seedling"></i> POPULAR CATÁLOGO INICIAL
+                        </button>
+                    </div>
                     <div style="margin-top:24px; padding:24px; background:#fee2e2; border-radius:8px; border-left:4px solid #dc2626;">
                         <h3 style="margin-bottom:12px; color:#dc2626;"><i class="fas fa-exclamation-triangle"></i> Zona de Perigo</h3>
                         <p style="font-size:14px; color:#666; margin-bottom:16px;">Esta ação irá apagar TODOS os dados (produtos, pedidos, clientes). Use com cuidado!</p>
@@ -595,6 +602,9 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/db.js"></script>
     <script src="js/products.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/admin.js"></script>

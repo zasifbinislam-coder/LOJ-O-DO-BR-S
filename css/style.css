@@ -2030,13 +2030,110 @@ section {
 }
 
 @media (max-width: 768px) {
+    /* === Slim top bar: offers on left, PT/EN on right === */
+    .top-bar {
+        padding: 4px 0;
+    }
+
     .top-bar-content {
-        font-size: 11px;
+        font-size: 10px;
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+
+    .top-bar-left {
+        flex: 1;
+        overflow: hidden;
     }
 
     .top-bar-left span:not(:first-child),
+    .top-bar-right span:not(.lang-toggle),
     .top-bar-right a {
-        display: none;
+        display: none !important;
+    }
+
+    .top-bar-left span:first-child {
+        font-size: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: inline-block;
+        max-width: 100%;
+    }
+
+    .top-bar-left span i {
+        font-size: 11px;
+    }
+
+    .top-bar-right {
+        flex-shrink: 0;
+    }
+
+    .top-bar-right .lang-toggle {
+        padding: 2px 8px !important;
+        gap: 4px !important;
+    }
+
+    .top-bar-right .lang-toggle span {
+        font-size: 11px;
+    }
+
+    .top-bar-right .lang-toggle strong {
+        font-size: 9px;
+    }
+
+    .top-bar-right .lang-toggle i {
+        font-size: 8px !important;
+    }
+
+    /* === Compact white header === */
+    .header {
+        position: relative; /* not sticky on mobile - scrolls away */
+        padding: 8px 0;
+    }
+
+    .header-content {
+        gap: 8px;
+        grid-template-columns: 1fr auto;
+    }
+
+    .logo-text {
+        padding: 6px 10px;
+        border-width: 2px;
+    }
+
+    .logo-small {
+        font-size: 7px;
+        margin-bottom: 2px;
+    }
+
+    .logo-main {
+        font-size: 18px;
+    }
+
+    .logo-main .highlight {
+        font-size: 22px;
+    }
+
+    .logo-sub {
+        font-size: 7px;
+        letter-spacing: 1px;
+    }
+
+    .search-bar {
+        order: 3;
+        grid-column: 1 / -1;
+        max-width: 100%;
+    }
+
+    .search-bar input {
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+
+    .search-bar button {
+        padding: 0 16px;
+        font-size: 14px;
     }
 
     .header-action div {
@@ -2044,16 +2141,58 @@ section {
     }
 
     .header-actions {
-        gap: 16px;
+        gap: 12px;
+        justify-content: flex-end;
+    }
+
+    .header-action i {
+        font-size: 18px;
+    }
+
+    .cart-count {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        margin: 0;
+        padding: 1px 5px;
+        font-size: 9px;
+    }
+
+    .cart-btn {
+        position: relative;
+    }
+
+    /* === Sticky main nav: stays at top after scroll === */
+    .main-nav {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .main-nav .container {
+        padding: 0;
     }
 
     .nav-menu {
         overflow-x: auto;
         flex-wrap: nowrap;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding: 0 12px 0 8px;
+        scroll-padding-right: 24px;
+    }
+
+    .nav-menu::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-menu li:last-child {
+        padding-right: 16px;
     }
 
     .nav-menu li a {
-        padding: 12px 14px;
+        padding: 12px 12px;
         font-size: 12px;
         white-space: nowrap;
     }

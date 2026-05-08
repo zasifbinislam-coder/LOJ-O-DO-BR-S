@@ -14,6 +14,14 @@ document.getElementById('user-email').textContent = user.email;
 document.getElementById('user-greeting').textContent = user.name.split(' ')[0];
 document.getElementById('avatar').textContent = (user.name[0] || 'U').toUpperCase();
 
+// Bootstrap DB
+async function accountInit() {
+    if (typeof DB !== 'undefined') {
+        await DB.bootstrap();
+    }
+}
+accountInit();
+
 // Tab switching
 document.querySelectorAll('.account-nav-item[data-tab]').forEach(item => {
     item.addEventListener('click', () => {
@@ -49,16 +57,20 @@ function loadProfile() {
 }
 loadProfile();
 
-document.getElementById('profile-form').addEventListener('submit', (e) => {
+document.getElementById('profile-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
     const updates = {};
     for (let [key, value] of formData.entries()) {
         if (key !== 'email') updates[key] = value;
     }
-    updateCurrentUser(updates);
-    showToast('<i class="fas fa-check-circle"></i> Dados atualizados com sucesso!');
-    document.getElementById('user-name').textContent = updates.name;
+    try {
+        await updateCurrentUser(updates);
+        showToast('<i class="fas fa-check-circle"></i> Dados atualizados com sucesso!');
+        document.getElementById('user-name').textContent = updates.name;
+    } catch (err) {
+        showToast('<i class="fas fa-times-circle"></i> Erro ao atualizar', 'error');
+    }
 });
 
 // ===== ORDERS =====
@@ -202,7 +214,7 @@ function closeAddressModal() {
     editingAddrIdx = null;
 }
 
-document.getElementById('address-form').addEventListener('submit', (e) => {
+document.getElementById('address-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const address = {
         cep: document.getElementById('addr-cep').value,
@@ -221,24 +233,32 @@ document.getElementById('address-form').addEventListener('submit', (e) => {
     } else {
         addresses.push(address);
     }
-    updateCurrentUser({ addresses });
-    closeAddressModal();
-    renderAddresses();
-    showToast('<i class="fas fa-check-circle"></i> Endereço salvo!');
+    try {
+        await updateCurrentUser({ addresses });
+        closeAddressModal();
+        renderAddresses();
+        showToast('<i class="fas fa-check-circle"></i> Endereço salvo!');
+    } catch (err) {
+        showToast('<i class="fas fa-times-circle"></i> Erro: ' + (err.message || err), 'error');
+    }
 });
 
 function editAddress(idx) {
     openAddressModal(idx);
 }
 
-function deleteAddress(idx) {
+async function deleteAddress(idx) {
     if (!confirm('Excluir este endereço?')) return;
     const u = getCurrentUser();
     const addresses = u.addresses || [];
     addresses.splice(idx, 1);
-    updateCurrentUser({ addresses });
-    renderAddresses();
-    showToast('<i class="fas fa-check-circle"></i> Endereço removido');
+    try {
+        await updateCurrentUser({ addresses });
+        renderAddresses();
+        showToast('<i class="fas fa-check-circle"></i> Endereço removido');
+    } catch (err) {
+        showToast('<i class="fas fa-times-circle"></i> Erro: ' + (err.message || err), 'error');
+    }
 }
 
 // CEP autocomplete using ViaCEP API
@@ -262,7 +282,7 @@ document.getElementById('addr-cep').addEventListener('input', async (e) => {
 });
 
 // ===== SECURITY (Password change) =====
-document.getElementById('password-form').addEventListener('submit', (e) => {
+document.getElementById('password-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const current = document.getElementById('current-password').value;
     const newPass = document.getElementById('new-password').value;
@@ -277,7 +297,11 @@ document.getElementById('password-form').addEventListener('submit', (e) => {
         showToast('<i class="fas fa-times-circle"></i> As senhas não coincidem', 'error');
         return;
     }
-    updateCurrentUser({ password: newPass });
-    e.target.reset();
-    showToast('<i class="fas fa-check-circle"></i> Senha alterada com sucesso!');
+    try {
+        await updateCurrentUser({ password: newPass });
+        e.target.reset();
+        showToast('<i class="fas fa-check-circle"></i> Senha alterada com sucesso!');
+    } catch (err) {
+        showToast('<i class="fas fa-times-circle"></i> Erro: ' + (err.message || err), 'error');
+    }
 });

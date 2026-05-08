@@ -4,11 +4,16 @@
    ============================================ */
 
 let appliedCoupon = null;
-const COUPONS = {
-    'BRAS10': { discount: 0.10, label: '10% OFF' },
-    'PRIMEIRACOMPRA': { discount: 0.15, label: '15% OFF - Primeira Compra' },
-    'FRETE': { discount: 0, label: 'Frete Grátis', freeShipping: true }
-};
+
+function getCouponMap() {
+    const map = {};
+    if (typeof getCoupons === 'function') {
+        for (const c of getCoupons()) {
+            if (c.active) map[c.code] = c;
+        }
+    }
+    return map;
+}
 
 function renderCart() {
     const cart = getCart();
@@ -34,7 +39,7 @@ function renderCart() {
     let discount = 0;
 
     if (appliedCoupon) {
-        const coupon = COUPONS[appliedCoupon];
+        const coupon = getCouponMap()[appliedCoupon];
         if (coupon) {
             if (coupon.freeShipping) shipping = 0;
             discount = subtotal * coupon.discount;
@@ -130,9 +135,9 @@ function applyCoupon() {
     const code = document.getElementById('coupon-code').value.trim().toUpperCase();
     if (!code) return;
 
-    if (COUPONS[code]) {
+    if (getCouponMap()[code]) {
         appliedCoupon = code;
-        showToast(`<i class="fas fa-check-circle"></i> Cupom ${code} aplicado: ${COUPONS[code].label}`);
+        showToast(`<i class="fas fa-check-circle"></i> Cupom ${code} aplicado: ${getCouponMap()[code].label}`);
         renderCart();
     } else {
         showToast('<i class="fas fa-times-circle"></i> Cupom inválido', 'error');
@@ -182,7 +187,7 @@ function calculateTotal() {
     let shipping = subtotal >= 199 ? 0 : 19.90;
     let discount = 0;
     if (appliedCoupon) {
-        const coupon = COUPONS[appliedCoupon];
+        const coupon = getCouponMap()[appliedCoupon];
         if (coupon) {
             if (coupon.freeShipping) shipping = 0;
             discount = subtotal * coupon.discount;
@@ -309,7 +314,7 @@ function formatExpiry(e) {
     e.target.value = v;
 }
 
-function confirmPayment() {
+async function confirmPayment() {
     if (!selectedPayment) return;
 
     const cart = getCart();
@@ -317,7 +322,7 @@ function confirmPayment() {
     let shipping = subtotal >= 199 ? 0 : 19.90;
     let discount = 0;
     if (appliedCoupon) {
-        const c = COUPONS[appliedCoupon];
+        const c = getCouponMap()[appliedCoupon];
         if (c) {
             if (c.freeShipping) shipping = 0;
             discount = subtotal * c.discount;
@@ -348,8 +353,8 @@ function confirmPayment() {
 
     // Persist order
     let order = { id: 'BRAS' + Date.now().toString().slice(-8) };
-    if (typeof createOrder === 'function') {
-        order = createOrder({
+    try {
+        order = await createOrder({
             customer,
             items: cart,
             subtotal,
@@ -359,19 +364,16 @@ function confirmPayment() {
             paymentMethod: methodLabel,
             coupon: appliedCoupon
         });
+    } catch (e) {
+        console.error('Order create failed:', e);
     }
     const orderId = order.id;
 
-    // Decrement stock
-    if (typeof getAllProducts === 'function') {
-        const products = getAllProducts();
-        cart.forEach(item => {
-            const idx = products.findIndex(p => p.id === item.id);
-            if (idx > -1) {
-                products[idx].stock = Math.max(0, (products[idx].stock || 0) - item.quantity);
-            }
-        });
-        saveAllProducts(products);
+    // Decrement stock in Supabase
+    try {
+        await DB.decrementStock(cart.map(i => ({ id: i.id, quantity: i.quantity })));
+    } catch (e) {
+        console.error('Stock decrement failed:', e);
     }
 
     closeCheckoutModal();
@@ -402,6 +404,9 @@ function confirmPayment() {
     updateCartCount();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    if (typeof DB !== 'undefined') {
+        await DB.bootstrap();
+    }
     renderCart();
 });

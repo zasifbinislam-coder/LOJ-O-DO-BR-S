@@ -54,19 +54,28 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/db.js"></script>
     <script src="js/products.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/translations.js"></script>
     <script>
+        // Bootstrap DB so admin password from settings is loaded
+        (async () => { if (typeof DB !== 'undefined') await DB.bootstrap(); })();
+
         if (isAdminLoggedIn()) {
             window.location.href = 'admin-dashboard.html';
         }
 
-        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+        document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const username = document.getElementById('username').value.trim();
             const password = document.getElementById('password').value;
             const errorBox = document.getElementById('login-error');
+
+            // Make sure latest settings are loaded before checking
+            if (typeof DB !== 'undefined') await DB.bootstrap();
 
             if (adminLogin(username, password)) {
                 errorBox.style.display = 'none';

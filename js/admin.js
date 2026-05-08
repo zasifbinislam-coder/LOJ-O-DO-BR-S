@@ -7,6 +7,14 @@ if (!isAdminLoggedIn()) {
     window.location.href = 'admin.html';
 }
 
+// Wait for DB to be ready
+async function adminInit() {
+    if (typeof DB !== 'undefined') {
+        await DB.bootstrap();
+    }
+    renderDashboard();
+}
+
 // ===== Navigation =====
 let currentSection = 'dashboard';
 
@@ -244,19 +252,28 @@ function previewImage() {
     }
 }
 
-function uploadImage(event) {
+async function uploadImage(event) {
     const file = event.target.files[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-        alert('Imagem muito grande! Use uma imagem com menos de 2MB.');
+    if (file.size > 5 * 1024 * 1024) {
+        alert('Imagem muito grande! Use uma imagem com menos de 5MB.');
         return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        document.getElementById('p-image').value = e.target.result;
+
+    const imgInput = document.getElementById('p-image');
+    const preview = document.getElementById('image-preview');
+    preview.innerHTML = '<span class="placeholder">⏳ Fazendo upload...</span>';
+
+    try {
+        const publicUrl = await DB.uploadImage(file);
+        imgInput.value = publicUrl;
         previewImage();
-    };
-    reader.readAsDataURL(file);
+        showAdminToast('Imagem enviada!');
+    } catch (err) {
+        console.error('Upload error:', err);
+        alert('Erro ao enviar imagem: ' + (err.message || err));
+        preview.innerHTML = '<span class="placeholder">A imagem aparecerá aqui</span>';
+    }
 }
 
 function addTag(type) {
@@ -292,7 +309,7 @@ document.getElementById('color-input').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); addTag('colors'); }
 });
 
-function saveProduct() {
+async function saveProduct() {
     const name = document.getElementById('p-name').value.trim();
     const category = document.getElementById('p-category').value;
     const subcategory = document.getElementById('p-subcategory').value.trim();
@@ -312,41 +329,44 @@ function saveProduct() {
     const installments = `${Math.min(10, Math.max(1, Math.floor(price / 10)))}x de ${formatBRL(price / Math.min(10, Math.max(1, Math.floor(price / 10))))} sem juros`;
 
     const product = {
-        id: editingProductId || getNextProductId(),
         name, category, subcategory, price, oldPrice, stock, image, badge,
         sizes: modalSizes,
         colors: modalColors.length > 0 ? modalColors : ['Único'],
         installments,
-        rating: editingProductId ? getProductById(editingProductId).rating : 5.0,
-        reviews: editingProductId ? getProductById(editingProductId).reviews : 0,
+        rating: editingProductId ? (getProductById(editingProductId)?.rating || 5.0) : 5.0,
+        reviews: editingProductId ? (getProductById(editingProductId)?.reviews || 0) : 0,
         featured: document.getElementById('p-featured').checked,
         bestseller: document.getElementById('p-bestseller').checked
     };
 
-    let products = getAllProducts();
-    if (editingProductId) {
-        const idx = products.findIndex(p => p.id === editingProductId);
-        if (idx > -1) products[idx] = product;
-    } else {
-        products.push(product);
+    try {
+        if (editingProductId) {
+            await DB.updateProduct(editingProductId, product);
+        } else {
+            await DB.addProduct(product);
+        }
+        closeProductModal();
+        renderProductsTable();
+        showAdminToast('Produto salvo com sucesso!');
+    } catch (err) {
+        console.error(err);
+        alert('Erro ao salvar produto: ' + (err.message || err));
     }
-    saveAllProducts(products);
-
-    closeProductModal();
-    renderProductsTable();
-    showAdminToast('Produto salvo com sucesso!');
 }
 
 function editProduct(id) {
     openProductModal(id);
 }
 
-function deleteProduct(id) {
+async function deleteProduct(id) {
     if (!confirm('Tem certeza que deseja excluir este produto?')) return;
-    const products = getAllProducts().filter(p => p.id !== id);
-    saveAllProducts(products);
-    renderProductsTable();
-    showAdminToast('Produto excluído!');
+    try {
+        await DB.deleteProduct(id);
+        renderProductsTable();
+        showAdminToast('Produto excluído!');
+    } catch (err) {
+        alert('Erro: ' + (err.message || err));
+    }
 }
 
 // ===== ORDERS =====
@@ -456,18 +476,26 @@ function closeOrderModal() {
     document.getElementById('order-modal').classList.remove('active');
 }
 
-function changeOrderStatus(orderId, status) {
-    updateOrderStatus(orderId, status);
-    showAdminToast('Status atualizado!');
-    renderOrdersTable();
-    viewOrder(orderId);
+async function changeOrderStatus(orderId, status) {
+    try {
+        await updateOrderStatus(orderId, status);
+        showAdminToast('Status atualizado!');
+        renderOrdersTable();
+        viewOrder(orderId);
+    } catch (e) {
+        alert('Erro: ' + (e.message || e));
+    }
 }
 
-function removeOrder(orderId) {
+async function removeOrder(orderId) {
     if (!confirm('Tem certeza que deseja excluir este pedido?')) return;
-    deleteOrder(orderId);
-    renderOrdersTable();
-    showAdminToast('Pedido excluído!');
+    try {
+        await deleteOrder(orderId);
+        renderOrdersTable();
+        showAdminToast('Pedido excluído!');
+    } catch (e) {
+        alert('Erro: ' + (e.message || e));
+    }
 }
 
 // ===== CUSTOMERS =====
@@ -560,7 +588,7 @@ function closeCouponModal() {
     document.getElementById('coupon-modal').classList.remove('active');
 }
 
-function saveCoupon() {
+async function saveCoupon() {
     const original = document.getElementById('coupon-original-code').value;
     const code = document.getElementById('c-code').value.trim().toUpperCase();
     const label = document.getElementById('c-label').value.trim();
@@ -580,31 +608,34 @@ function saveCoupon() {
         coupon.discount = 0;
     }
 
-    let coupons = getCoupons();
-    if (original) {
-        coupons = coupons.map(c => c.code === original ? coupon : c);
-    } else {
-        if (coupons.find(c => c.code === code)) {
-            alert('Já existe um cupom com este código');
-            return;
-        }
-        coupons.push(coupon);
+    if (!original && getCoupons().find(c => c.code === code)) {
+        alert('Já existe um cupom com este código');
+        return;
     }
-    saveCoupons(coupons);
-    closeCouponModal();
-    renderCouponsTable();
-    showAdminToast('Cupom salvo!');
+
+    try {
+        await DB.saveCoupon(coupon, original || null);
+        closeCouponModal();
+        renderCouponsTable();
+        showAdminToast('Cupom salvo!');
+    } catch (e) {
+        alert('Erro: ' + (e.message || e));
+    }
 }
 
 function editCoupon(code) {
     openCouponModal(code);
 }
 
-function deleteCoupon(code) {
+async function deleteCoupon(code) {
     if (!confirm('Excluir cupom ' + code + '?')) return;
-    saveCoupons(getCoupons().filter(c => c.code !== code));
-    renderCouponsTable();
-    showAdminToast('Cupom excluído!');
+    try {
+        await DB.deleteCoupon(code);
+        renderCouponsTable();
+        showAdminToast('Cupom excluído!');
+    } catch (e) {
+        alert('Erro: ' + (e.message || e));
+    }
 }
 
 // ===== BANNERS =====
@@ -630,7 +661,7 @@ function renderBanners() {
     `).join('') || '<p style="color:#999; padding:20px; text-align:center;">Nenhum banner cadastrado</p>';
 }
 
-function addBanner() {
+async function addBanner() {
     const tag = prompt('Tag (Ex: NOVA COLEÇÃO):');
     if (!tag) return;
     const title = prompt('Título principal:');
@@ -641,16 +672,18 @@ function addBanner() {
     const buttonText = prompt('Texto do botão (Ex: VER AGORA):') || 'VER AGORA';
     const buttonLink = prompt('Link do botão (Ex: feminino.html):') || 'index.html';
 
-    const settings = getSettings();
+    const settings = { ...getSettings() };
     settings.banners = settings.banners || [];
     settings.banners.push({ tag, title, subtitle, image, buttonText, buttonLink });
-    saveSettings(settings);
-    renderBanners();
-    showAdminToast('Banner adicionado!');
+    try {
+        await saveSettings(settings);
+        renderBanners();
+        showAdminToast('Banner adicionado!');
+    } catch (e) { alert('Erro: ' + (e.message || e)); }
 }
 
-function editBanner(idx) {
-    const settings = getSettings();
+async function editBanner(idx) {
+    const settings = { ...getSettings(), banners: [...(getSettings().banners || [])] };
     const b = settings.banners[idx];
     const tag = prompt('Tag:', b.tag) || b.tag;
     const title = prompt('Título:', b.title) || b.title;
@@ -660,18 +693,22 @@ function editBanner(idx) {
     const buttonLink = prompt('Link do botão:', b.buttonLink) || b.buttonLink;
 
     settings.banners[idx] = { tag, title, subtitle, image, buttonText, buttonLink };
-    saveSettings(settings);
-    renderBanners();
-    showAdminToast('Banner atualizado!');
+    try {
+        await saveSettings(settings);
+        renderBanners();
+        showAdminToast('Banner atualizado!');
+    } catch (e) { alert('Erro: ' + (e.message || e)); }
 }
 
-function deleteBanner(idx) {
+async function deleteBanner(idx) {
     if (!confirm('Excluir este banner?')) return;
-    const settings = getSettings();
+    const settings = { ...getSettings(), banners: [...(getSettings().banners || [])] };
     settings.banners.splice(idx, 1);
-    saveSettings(settings);
-    renderBanners();
-    showAdminToast('Banner excluído!');
+    try {
+        await saveSettings(settings);
+        renderBanners();
+        showAdminToast('Banner excluído!');
+    } catch (e) { alert('Erro: ' + (e.message || e)); }
 }
 
 // ===== SETTINGS =====
@@ -693,9 +730,9 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
     });
 });
 
-document.getElementById('settings-form').addEventListener('submit', (e) => {
+document.getElementById('settings-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const settings = getSettings();
+    const settings = { ...getSettings() };
     const formData = new FormData(e.target);
     for (let [key, value] of formData.entries()) {
         if (key === 'pixDiscount' || key === 'freeShippingMin' || key === 'maxInstallments') {
@@ -704,8 +741,12 @@ document.getElementById('settings-form').addEventListener('submit', (e) => {
             settings[key] = value;
         }
     }
-    saveSettings(settings);
-    showAdminToast('Configurações salvas!');
+    try {
+        await saveSettings(settings);
+        showAdminToast('Configurações salvas!');
+    } catch (err) {
+        alert('Erro: ' + (err.message || err));
+    }
 });
 
 // ===== BACKUP =====
@@ -729,25 +770,29 @@ function importFromFile() {
     }
     if (!confirm('Os dados atuais serão substituídos. Continuar?')) return;
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
         try {
             const data = JSON.parse(e.target.result);
-            importData(data);
+            await importData(data);
             showAdminToast('Dados restaurados!');
             setTimeout(() => location.reload(), 1000);
         } catch (err) {
-            alert('Arquivo de backup inválido');
+            alert('Arquivo de backup inválido: ' + (err.message || err));
         }
     };
     reader.readAsText(file);
 }
 
-function resetData() {
+async function resetData() {
     if (!confirm('ATENÇÃO! Isso vai apagar TODOS os dados. Confirma?')) return;
     if (!confirm('Última confirmação: realmente apagar tudo?')) return;
-    resetAllData();
-    showAdminToast('Dados resetados!');
-    setTimeout(() => window.location.href = 'admin.html', 1000);
+    try {
+        await resetAllData();
+        showAdminToast('Dados resetados!');
+        setTimeout(() => window.location.href = 'admin.html', 1000);
+    } catch (e) {
+        alert('Erro: ' + (e.message || e));
+    }
 }
 
 // ===== Toast =====
@@ -773,5 +818,28 @@ function showAdminToast(message, type = 'success') {
     }, 2500);
 }
 
-// Initialize
-renderDashboard();
+// Seed default products
+async function seedDefaultProducts() {
+    if (DB.cache.products.length > 0) {
+        if (!confirm(`Já existem ${DB.cache.products.length} produtos. Adicionar mais ${DEFAULT_PRODUCTS.length}?`)) return;
+    }
+    const btn = event?.target;
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> POPULANDO...'; }
+    let success = 0, fail = 0;
+    for (const p of DEFAULT_PRODUCTS) {
+        try {
+            await DB.addProduct(p);
+            success++;
+        } catch (e) {
+            fail++;
+            console.error('Seed error:', e);
+        }
+    }
+    showAdminToast(`${success} produtos adicionados! ${fail > 0 ? '(' + fail + ' falharam)' : ''}`);
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-seedling"></i> POPULAR CATÁLOGO INICIAL'; }
+    renderProductsTable();
+    renderDashboard();
+}
+
+// Initialize (waits for DB bootstrap)
+adminInit();
