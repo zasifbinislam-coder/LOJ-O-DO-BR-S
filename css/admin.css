@@ -190,6 +190,29 @@
     padding: 24px 20px;
     border-bottom: 1px solid rgba(255,255,255,0.1);
     text-align: center;
+    position: relative;
+}
+
+.sidebar-close-btn {
+    display: none;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    background: rgba(255,213,0,0.15);
+    border: 1px solid rgba(255,213,0,0.3);
+    border-radius: 50%;
+    color: #FFD500;
+    font-size: 14px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+}
+
+.sidebar-close-btn:hover {
+    background: #FFD500;
+    color: #000;
 }
 
 .admin-sidebar-header .logo-text {
@@ -694,6 +717,9 @@
         left: 0;
     }
     .admin-mobile-toggle {
+        display: inline-flex;
+    }
+    .sidebar-close-btn {
         display: inline-flex;
     }
     .stats-grid {

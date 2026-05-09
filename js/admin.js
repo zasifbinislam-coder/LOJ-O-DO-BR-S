@@ -58,9 +58,36 @@ document.querySelectorAll('[data-section]').forEach(el => {
     }
 });
 
-// Mobile sidebar toggle
-document.getElementById('mobile-toggle')?.addEventListener('click', () => {
-    document.getElementById('admin-sidebar').classList.toggle('open');
+// Mobile sidebar toggle (with backdrop)
+function toggleSidebar(forceState) {
+    const sidebar = document.getElementById('admin-sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    const willOpen = forceState !== undefined ? forceState : !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', willOpen);
+    if (backdrop) backdrop.classList.toggle('active', willOpen);
+    document.body.style.overflow = willOpen ? 'hidden' : '';
+}
+
+// Inject backdrop overlay (clicking it closes the sidebar)
+(function injectBackdrop() {
+    if (document.getElementById('sidebar-backdrop')) return;
+    const backdrop = document.createElement('div');
+    backdrop.id = 'sidebar-backdrop';
+    backdrop.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:150;';
+    backdrop.addEventListener('click', () => toggleSidebar(false));
+    document.body.appendChild(backdrop);
+    const style = document.createElement('style');
+    style.textContent = '#sidebar-backdrop.active{display:block;animation:fadeIn 0.2s;}@keyframes fadeIn{from{opacity:0}to{opacity:1}}';
+    document.head.appendChild(style);
+})();
+
+document.getElementById('mobile-toggle')?.addEventListener('click', () => toggleSidebar());
+
+// Close sidebar when any nav item is clicked (mobile)
+document.querySelectorAll('.admin-nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+        if (window.innerWidth <= 768) toggleSidebar(false);
+    });
 });
 
 // Logout
