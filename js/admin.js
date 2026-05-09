@@ -71,14 +71,31 @@ function toggleSidebar(forceState) {
 // Inject backdrop overlay (clicking it closes the sidebar)
 (function injectBackdrop() {
     if (document.getElementById('sidebar-backdrop')) return;
+    const style = document.createElement('style');
+    style.textContent = `
+        #sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 150;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s;
+        }
+        #sidebar-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+    `;
+    document.head.appendChild(style);
     const backdrop = document.createElement('div');
     backdrop.id = 'sidebar-backdrop';
-    backdrop.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:150;';
-    backdrop.addEventListener('click', () => toggleSidebar(false));
+    backdrop.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleSidebar(false);
+    });
     document.body.appendChild(backdrop);
-    const style = document.createElement('style');
-    style.textContent = '#sidebar-backdrop.active{display:block;animation:fadeIn 0.2s;}@keyframes fadeIn{from{opacity:0}to{opacity:1}}';
-    document.head.appendChild(style);
 })();
 
 document.getElementById('mobile-toggle')?.addEventListener('click', () => toggleSidebar());
