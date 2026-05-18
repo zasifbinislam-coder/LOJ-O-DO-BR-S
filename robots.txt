@@ -1,0 +1,8 @@
+User-Agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin-dashboard.html
+Disallow: /minha-conta.html
+
+Host: https://loj-o-do-br-s.vercel.app
+Sitemap: https://loj-o-do-br-s.vercel.app/sitemap.xml
