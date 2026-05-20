@@ -5,5 +5,6 @@ Thumbs.db
 .env
 .vscode/
 .idea/
+_gen_og.py
 
 .vercel
