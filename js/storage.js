@@ -5,6 +5,12 @@
    - Cart, current user session, wishlist (guest) stay in localStorage
    ============================================ */
 
+// ===== HTML escaping (use for any text that came from a customer or the database) =====
+function escapeHtml(v) {
+    return String(v ?? '').replace(/[&<>"']/g, ch =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
 // ===== ORDERS (sync read from cache, async write) =====
 function getOrders() {
     return DB?.cache?.orders || [];
@@ -49,6 +55,7 @@ async function loginUser(email, password) {
 
 function logoutUser() {
     localStorage.removeItem('lojao_current_user');
+    localStorage.removeItem('lojao_user_token');
 }
 
 function getCurrentUser() {
@@ -56,40 +63,40 @@ function getCurrentUser() {
     return user ? JSON.parse(user) : null;
 }
 
-async function updateCurrentUser(updates) {
+async function updateCurrentUser(updates, currentPassword) {
     const user = getCurrentUser();
     if (!user) return null;
-    const updated = await DB.updateUser(user.id, updates);
+    const updated = await DB.updateUser(user.id, updates, currentPassword);
     localStorage.setItem('lojao_current_user', JSON.stringify(updated));
     return updated;
 }
 
 // ===== ADMIN =====
-function adminLogin(username, password) {
-    const settings = getSettings();
-    if (!settings) return false;
-    if (username === settings.adminUsername && password === settings.adminPassword) {
-        localStorage.setItem('lojao_admin_session', JSON.stringify({
-            loggedIn: true,
-            username,
-            loginAt: new Date().toISOString()
-        }));
-        return true;
-    }
-    return false;
-}
-
-function isAdminLoggedIn() {
-    const session = localStorage.getItem('lojao_admin_session');
-    if (!session) return false;
+// The admin login is verified on the server (/api/admin-login). The browser only keeps a
+// short-lived signed session token.
+async function adminLogin(username, password) {
     try {
-        return JSON.parse(session).loggedIn === true;
+        const res = await fetch('/api/admin-login', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        if (!res.ok) return false;
+        const { token } = await res.json();
+        if (!token) return false;
+        localStorage.setItem('lojao_admin_token', token);
+        return true;
     } catch {
         return false;
     }
 }
 
+function isAdminLoggedIn() {
+    return !!getAdminToken();
+}
+
 function adminLogout() {
+    localStorage.removeItem('lojao_admin_token');
     localStorage.removeItem('lojao_admin_session');
 }
 
@@ -123,8 +130,6 @@ function getSettings() {
     return DB?.cache?.settings || {
         storeName: 'Lojão do Brás Campinas',
         subName: 'MS Shanza Modas',
-        adminUsername: 'admin',
-        adminPassword: 'REMOVED-PASSWORD',
         pixDiscount: 5,
         freeShippingMin: 199,
         maxInstallments: 10,
@@ -205,7 +210,7 @@ async function importData(data) {
 
 async function resetAllData() {
     // Clear local session caches
-    ['lojao_cart', 'lojao_wishlist', 'lojao_current_user', 'lojao_admin_session'].forEach(k => localStorage.removeItem(k));
+    ['lojao_cart', 'lojao_wishlist', 'lojao_current_user', 'lojao_user_token', 'lojao_admin_token', 'lojao_admin_session'].forEach(k => localStorage.removeItem(k));
     // Clear DB tables
     for (const p of [...DB.cache.products]) {
         try { await DB.deleteProduct(p.id); } catch (e) {}

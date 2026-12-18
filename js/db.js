@@ -1,9 +1,61 @@
 /* ============================================
-   DATABASE LAYER (Supabase + cache)
-   - Bootstraps from Supabase on page load
-   - Sync getters read from cache
-   - Async setters write to Supabase + update cache
+   DATABASE LAYER (serverless API + cache)
+   - The browser never talks to the database tables directly any more.
+   - Public catalogue:      GET  /api/public
+   - Customers:             /api/auth, /api/my-orders, /api/checkout
+   - Admin (session token): /api/admin-login, /api/admin-db
+   - Sync getters read from the cache; async setters call the API.
    ============================================ */
+
+const ADMIN_TOKEN_KEY = 'lojao_admin_token';
+const USER_TOKEN_KEY = 'lojao_user_token';
+
+function _tokenValid(token) {
+    try {
+        const p = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+        return typeof p.exp === 'number' && p.exp > Date.now();
+    } catch (_) { return false; }
+}
+function getAdminToken() {
+    const t = localStorage.getItem(ADMIN_TOKEN_KEY);
+    return t && _tokenValid(t) ? t : '';
+}
+function getUserToken() {
+    const t = localStorage.getItem(USER_TOKEN_KEY);
+    return t && _tokenValid(t) ? t : '';
+}
+
+async function _api(path, { method = 'GET', body, token } = {}) {
+    const res = await fetch(path, {
+        method,
+        headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    let json = {};
+    try { json = await res.json(); } catch (_) {}
+    if (!res.ok) {
+        const err = new Error(json.message || json.error || ('Erro ' + res.status));
+        err.status = res.status; err.payload = json;
+        throw err;
+    }
+    return json;
+}
+
+/* Admin database call (needs the admin session). Throws on error. */
+async function _admin(q) {
+    const token = getAdminToken();
+    if (!token) throw new Error('Sessão de administrador expirada');
+    try {
+        const out = await _api('/api/admin-db', { method: 'POST', body: q, token });
+        return out.data;
+    } catch (e) {
+        if (e.status === 401) {
+            localStorage.removeItem(ADMIN_TOKEN_KEY);
+            if (!/admin\.html$/.test(location.pathname)) location.href = 'admin.html';
+        }
+        throw e;
+    }
+}
 
 const DB = {
     cache: {
@@ -23,18 +75,25 @@ const DB = {
 
         this.bootstrapPromise = (async () => {
             try {
-                const [products, coupons, settings, orders, users] = await Promise.all([
-                    this._fetchProducts(),
-                    this._fetchCoupons(),
-                    this._fetchSettings(),
-                    this._fetchOrders(),
-                    this._fetchUsers()
-                ]);
-                this.cache.products = products;
-                this.cache.coupons = coupons;
-                this.cache.settings = settings;
-                this.cache.orders = orders;
-                this.cache.users = users;
+                const pub = await _api('/api/public');
+                this.cache.products = (pub.products || []).map(this._normalizeProduct);
+                this.cache.coupons = (pub.coupons || []).map(this._normalizeCoupon);
+                this.cache.settings = pub.settings || null;
+
+                if (getAdminToken()) {
+                    // admin: everything (orders and customers are only reachable with the admin session)
+                    const [orders, users, allCoupons] = await Promise.all([
+                        _admin({ table: 'orders', op: 'select', order: [{ col: 'created_at', asc: false }] }),
+                        _admin({ table: 'users', op: 'select', order: [{ col: 'id', asc: false }] }),
+                        _admin({ table: 'coupons', op: 'select' })
+                    ]);
+                    this.cache.orders = (orders || []).map(this._normalizeOrder);
+                    this.cache.users = (users || []).map(this._normalizeUser);
+                    this.cache.coupons = (allCoupons || []).map(this._normalizeCoupon);
+                } else if (getUserToken()) {
+                    const mine = await _api('/api/my-orders', { token: getUserToken() }).catch(() => ({ orders: [] }));
+                    this.cache.orders = (mine.orders || []).map(this._normalizeOrder);
+                }
                 this.ready = true;
             } catch (err) {
                 console.error('DB bootstrap failed:', err);
@@ -44,16 +103,39 @@ const DB = {
         return this.bootstrapPromise;
     },
 
-    // ----- PRODUCTS -----
-    async _fetchProducts() {
-        const { data, error } = await supabaseClient
-            .from('products')
-            .select('*')
-            .order('id', { ascending: true });
-        if (error) { console.error(error); return []; }
-        return (data || []).map(this._normalizeProduct);
+    _normalizeOrder(o) {
+        return {
+            id: o.id,
+            customer: o.customer,
+            items: o.items,
+            subtotal: parseFloat(o.subtotal),
+            discount: parseFloat(o.discount || 0),
+            shipping: parseFloat(o.shipping || 0),
+            total: parseFloat(o.total),
+            paymentMethod: o.payment_method,
+            coupon: o.coupon,
+            status: o.status,
+            date: o.created_at,
+            updatedAt: o.updated_at
+        };
+    },
+    _normalizeUser(u) {
+        return {
+            id: u.id, name: u.name, email: u.email, phone: u.phone, cpf: u.cpf,
+            birthdate: u.birthdate, gender: u.gender,
+            addresses: u.addresses || [], wishlist: u.wishlist || [],
+            registeredAt: u.created_at || u.registeredAt
+        };
+    },
+    _normalizeCoupon(c) {
+        return {
+            code: c.code, label: c.label, type: c.type,
+            discount: parseFloat(c.discount), minValue: parseFloat(c.min_value),
+            freeShipping: !!c.free_shipping, active: !!c.active
+        };
     },
 
+    // ----- PRODUCTS -----
     _normalizeProduct(row) {
         return {
             id: row.id,
@@ -96,13 +178,7 @@ const DB = {
     },
 
     async addProduct(product) {
-        const payload = this._serializeProduct(product);
-        const { data, error } = await supabaseClient
-            .from('products')
-            .insert(payload)
-            .select()
-            .single();
-        if (error) throw error;
+        const data = await _admin({ table: 'products', op: 'insert', values: this._serializeProduct(product), single: true });
         const normalized = this._normalizeProduct(data);
         this.cache.products.push(normalized);
         return normalized;
@@ -111,13 +187,7 @@ const DB = {
     async updateProduct(id, product) {
         const payload = this._serializeProduct(product);
         payload.updated_at = new Date().toISOString();
-        const { data, error } = await supabaseClient
-            .from('products')
-            .update(payload)
-            .eq('id', id)
-            .select()
-            .single();
-        if (error) throw error;
+        const data = await _admin({ table: 'products', op: 'update', values: payload, match: { id }, single: true });
         const normalized = this._normalizeProduct(data);
         const idx = this.cache.products.findIndex(p => p.id === id);
         if (idx > -1) this.cache.products[idx] = normalized;
@@ -125,98 +195,37 @@ const DB = {
     },
 
     async deleteProduct(id) {
-        const { error } = await supabaseClient
-            .from('products')
-            .delete()
-            .eq('id', id);
-        if (error) throw error;
+        await _admin({ table: 'products', op: 'delete', match: { id } });
         this.cache.products = this.cache.products.filter(p => p.id !== id);
     },
 
-    async decrementStock(items) {
-        // items: [{ id, quantity }]
-        for (const item of items) {
-            const product = this.cache.products.find(p => p.id === item.id);
-            if (!product) continue;
-            const newStock = Math.max(0, (product.stock || 0) - item.quantity);
-            try {
-                await supabaseClient
-                    .from('products')
-                    .update({ stock: newStock })
-                    .eq('id', item.id);
-                product.stock = newStock;
-            } catch (e) {
-                console.error('Stock decrement failed for', item.id, e);
-            }
-        }
-    },
+    // Stock is now reserved on the server inside the checkout transaction; kept for compatibility.
+    async decrementStock() { /* no-op */ },
 
     // ----- ORDERS -----
-    async _fetchOrders() {
-        const { data, error } = await supabaseClient
-            .from('orders')
-            .select('*')
-            .order('created_at', { ascending: false });
-        if (error) { console.error(error); return []; }
-        return (data || []).map(o => ({
-            id: o.id,
-            customer: o.customer,
-            items: o.items,
-            subtotal: parseFloat(o.subtotal),
-            discount: parseFloat(o.discount || 0),
-            shipping: parseFloat(o.shipping || 0),
-            total: parseFloat(o.total),
-            paymentMethod: o.payment_method,
-            coupon: o.coupon,
-            status: o.status,
-            date: o.created_at,
-            updatedAt: o.updated_at
-        }));
-    },
-
     async createOrder(orderData) {
-        const id = 'BRAS' + Date.now().toString().slice(-8);
-        const payload = {
-            id,
-            customer: orderData.customer,
-            items: orderData.items,
-            subtotal: orderData.subtotal,
-            discount: orderData.discount || 0,
-            shipping: orderData.shipping || 0,
-            total: orderData.total,
-            payment_method: orderData.paymentMethod,
-            coupon: orderData.coupon || null,
-            status: 'pending'
-        };
-        const { data, error } = await supabaseClient
-            .from('orders')
-            .insert(payload)
-            .select()
-            .single();
-        if (error) throw error;
+        // The server recomputes prices, coupon, shipping and reserves stock. Totals sent here are ignored.
+        const out = await _api('/api/checkout', {
+            method: 'POST',
+            token: getUserToken() || undefined,
+            body: {
+                items: (orderData.items || []).map(i => ({ id: i.id, quantity: i.quantity, size: i.size, color: i.color })),
+                coupon: orderData.coupon || null,
+                paymentMethod: orderData.paymentMethod
+            }
+        });
+        const o = out.order;
         const order = {
-            id: data.id,
-            customer: data.customer,
-            items: data.items,
-            subtotal: parseFloat(data.subtotal),
-            discount: parseFloat(data.discount),
-            shipping: parseFloat(data.shipping),
-            total: parseFloat(data.total),
-            paymentMethod: data.payment_method,
-            coupon: data.coupon,
-            status: data.status,
-            date: data.created_at
+            id: o.id, customer: o.customer, items: o.items, subtotal: o.subtotal, discount: o.discount,
+            shipping: o.shipping, total: o.total, paymentMethod: o.paymentMethod, coupon: o.coupon,
+            status: o.status, date: o.date
         };
         this.cache.orders.unshift(order);
         return order;
     },
 
     async updateOrderStatus(orderId, status) {
-        const { error } = await supabaseClient
-            .from('orders')
-            .update({ status, updated_at: new Date().toISOString() })
-            .eq('id', orderId);
-        if (error) throw error;
+        await _admin({ table: 'orders', op: 'update', values: { status, updated_at: new Date().toISOString() }, match: { id: orderId } });
         const o = this.cache.orders.find(x => x.id === orderId);
         if (o) {
             o.status = status;
@@ -225,145 +234,38 @@ const DB = {
     },
 
     async deleteOrder(orderId) {
-        const { error } = await supabaseClient
-            .from('orders')
-            .delete()
-            .eq('id', orderId);
-        if (error) throw error;
+        await _admin({ table: 'orders', op: 'delete', match: { id: orderId } });
         this.cache.orders = this.cache.orders.filter(o => o.id !== orderId);
     },
 
-    // ----- USERS -----
-    async _fetchUsers() {
-        const { data, error } = await supabaseClient
-            .from('users')
-            .select('*')
-            .order('id', { ascending: false });
-        if (error) { console.error(error); return []; }
-        return (data || []).map(u => ({
-            id: u.id,
-            name: u.name,
-            email: u.email,
-            phone: u.phone,
-            cpf: u.cpf,
-            password: u.password,
-            birthdate: u.birthdate,
-            gender: u.gender,
-            addresses: u.addresses || [],
-            wishlist: u.wishlist || [],
-            registeredAt: u.created_at
-        }));
-    },
-
+    // ----- USERS (customer accounts, handled by /api/auth) -----
     async registerUser(userData) {
-        // Check duplicate email
-        const { data: existing } = await supabaseClient
-            .from('users')
-            .select('id')
-            .eq('email', userData.email)
-            .maybeSingle();
-        if (existing) {
-            return { success: false, message: 'E-mail já cadastrado' };
+        try {
+            const out = await _api('/api/auth?action=register', { method: 'POST', body: userData });
+            return { success: true, user: out.user, token: out.token };
+        } catch (e) {
+            return { success: false, message: e.message };
         }
-        const payload = {
-            name: userData.name,
-            email: userData.email,
-            phone: userData.phone || null,
-            cpf: userData.cpf || null,
-            password: userData.password,
-            addresses: [],
-            wishlist: []
-        };
-        const { data, error } = await supabaseClient
-            .from('users')
-            .insert(payload)
-            .select()
-            .single();
-        if (error) return { success: false, message: error.message };
-        const user = {
-            id: data.id,
-            name: data.name,
-            email: data.email,
-            phone: data.phone,
-            cpf: data.cpf,
-            password: data.password,
-            addresses: [],
-            wishlist: [],
-            registeredAt: data.created_at
-        };
-        this.cache.users.unshift(user);
-        return { success: true, user };
     },
 
     async loginUser(email, password) {
-        const { data, error } = await supabaseClient
-            .from('users')
-            .select('*')
-            .eq('email', email)
-            .eq('password', password)
-            .maybeSingle();
-        if (error || !data) return { success: false, message: 'E-mail ou senha incorretos' };
-        const user = {
-            id: data.id,
-            name: data.name,
-            email: data.email,
-            phone: data.phone,
-            cpf: data.cpf,
-            password: data.password,
-            birthdate: data.birthdate,
-            gender: data.gender,
-            addresses: data.addresses || [],
-            wishlist: data.wishlist || [],
-            registeredAt: data.created_at
-        };
-        return { success: true, user };
+        try {
+            const out = await _api('/api/auth?action=login', { method: 'POST', body: { email, password } });
+            localStorage.setItem(USER_TOKEN_KEY, out.token);
+            return { success: true, user: out.user };
+        } catch (e) {
+            return { success: false, message: e.message || 'E-mail ou senha incorretos' };
+        }
     },
 
-    async updateUser(userId, updates) {
-        const dbUpdates = {};
-        if ('name' in updates) dbUpdates.name = updates.name;
-        if ('phone' in updates) dbUpdates.phone = updates.phone;
-        if ('cpf' in updates) dbUpdates.cpf = updates.cpf;
-        if ('birthdate' in updates) dbUpdates.birthdate = updates.birthdate || null;
-        if ('gender' in updates) dbUpdates.gender = updates.gender;
-        if ('password' in updates) dbUpdates.password = updates.password;
-        if ('addresses' in updates) dbUpdates.addresses = updates.addresses;
-        if ('wishlist' in updates) dbUpdates.wishlist = updates.wishlist;
-        const { data, error } = await supabaseClient
-            .from('users')
-            .update(dbUpdates)
-            .eq('id', userId)
-            .select()
-            .single();
-        if (error) throw error;
-        const idx = this.cache.users.findIndex(u => u.id === userId);
-        const user = {
-            id: data.id, name: data.name, email: data.email, phone: data.phone,
-            cpf: data.cpf, password: data.password, birthdate: data.birthdate,
-            gender: data.gender, addresses: data.addresses || [], wishlist: data.wishlist || [],
-            registeredAt: data.created_at
-        };
-        if (idx > -1) this.cache.users[idx] = user;
-        return user;
+    async updateUser(userId, updates, currentPassword) {
+        const token = getUserToken();
+        if (!token) throw new Error('Sessão expirada. Entre novamente.');
+        const out = await _api('/api/auth?action=update', { method: 'POST', token, body: { updates, currentPassword } });
+        return out.user;
     },
 
-    // ----- COUPONS -----
-    async _fetchCoupons() {
-        const { data, error } = await supabaseClient
-            .from('coupons')
-            .select('*');
-        if (error) { console.error(error); return []; }
-        return (data || []).map(c => ({
-            code: c.code,
-            label: c.label,
-            type: c.type,
-            discount: parseFloat(c.discount),
-            minValue: parseFloat(c.min_value),
-            freeShipping: !!c.free_shipping,
-            active: !!c.active
-        }));
-    },
-
+    // ----- COUPONS (admin) -----
     async saveCoupon(coupon, originalCode = null) {
         const payload = {
             code: coupon.code,
@@ -378,17 +280,8 @@ const DB = {
             // Code changed: delete old, insert new
             await this.deleteCoupon(originalCode);
         }
-        const { data, error } = await supabaseClient
-            .from('coupons')
-            .upsert(payload)
-            .select()
-            .single();
-        if (error) throw error;
-        const c = {
-            code: data.code, label: data.label, type: data.type,
-            discount: parseFloat(data.discount), minValue: parseFloat(data.min_value),
-            freeShipping: !!data.free_shipping, active: !!data.active
-        };
+        const data = await _admin({ table: 'coupons', op: 'upsert', values: payload, single: true });
+        const c = this._normalizeCoupon(data);
         const idx = this.cache.coupons.findIndex(x => x.code === c.code);
         if (idx > -1) this.cache.coupons[idx] = c;
         else this.cache.coupons.push(c);
@@ -396,47 +289,30 @@ const DB = {
     },
 
     async deleteCoupon(code) {
-        const { error } = await supabaseClient
-            .from('coupons')
-            .delete()
-            .eq('code', code);
-        if (error) throw error;
+        await _admin({ table: 'coupons', op: 'delete', match: { code } });
         this.cache.coupons = this.cache.coupons.filter(c => c.code !== code);
     },
 
-    // ----- SETTINGS -----
-    async _fetchSettings() {
-        const { data, error } = await supabaseClient
-            .from('settings')
-            .select('data')
-            .eq('id', 1)
-            .maybeSingle();
-        if (error || !data) {
-            console.error('Settings fetch error:', error);
-            return null;
-        }
-        return data.data;
-    },
-
+    // ----- SETTINGS (admin) -----
     async saveSettings(settings) {
-        const { error } = await supabaseClient
-            .from('settings')
-            .upsert({ id: 1, data: settings, updated_at: new Date().toISOString() });
-        if (error) throw error;
-        this.cache.settings = settings;
+        const clean = { ...settings };
+        delete clean.adminUsername;
+        delete clean.adminPassword;
+        await _admin({ table: 'settings', op: 'upsert', values: { id: 1, data: clean, updated_at: new Date().toISOString() } });
+        this.cache.settings = clean;
     },
 
-    // ----- IMAGE UPLOAD -----
+    // ----- IMAGE UPLOAD (admin, via a signed upload URL) -----
     async uploadImage(file) {
         const ext = file.name.split('.').pop().toLowerCase();
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const { data, error } = await supabaseClient.storage
+        const { path, token } = await _admin({ table: 'products', op: 'sign-upload', ext });
+        const { error } = await supabaseClient.storage
             .from('product-images')
-            .upload(fileName, file, { cacheControl: '3600', upsert: false });
+            .uploadToSignedUrl(path, token, file);
         if (error) throw error;
         const { data: { publicUrl } } = supabaseClient.storage
             .from('product-images')
-            .getPublicUrl(fileName);
+            .getPublicUrl(path);
         return publicUrl;
     },
 

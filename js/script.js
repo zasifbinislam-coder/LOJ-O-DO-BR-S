@@ -93,9 +93,9 @@ function renderProductCard(product) {
     return `
         <div class="product-card" data-id="${product.id}">
             <div class="product-image">
-                ${product.badge ? `<span class="product-badge ${product.badge === 'NOVO' ? 'new' : 'sale'}">${product.badge}</span>` : ''}
+                ${product.badge ? `<span class="product-badge ${product.badge === 'NOVO' ? 'new' : 'sale'}">${escapeHtml(product.badge)}</span>` : ''}
                 ${discount > 0 ? `<span class="product-badge sale" style="top: ${product.badge ? '40px' : '10px'}">-${discount}%</span>` : ''}
-                <img src="${product.image}" alt="${product.name}" loading="lazy">
+                <img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">
                 <div class="product-actions">
                     <button class="product-action-btn quick-view" data-id="${product.id}" title="Ver rápido">
                         <i class="fas fa-eye"></i>
@@ -107,7 +107,7 @@ function renderProductCard(product) {
             </div>
             <div class="product-info">
                 <span class="product-category">${product.subcategory.toUpperCase()}</span>
-                <h3 class="product-name">${product.name}</h3>
+                <h3 class="product-name">${escapeHtml(product.name)}</h3>
                 <div class="product-rating">
                     <span class="stars">${stars}</span>
                     <span class="count">(${product.reviews})</span>
@@ -194,11 +194,11 @@ function openQuickView(productId) {
     body.innerHTML = `
         <div class="qv-grid">
             <div class="qv-image">
-                <img src="${product.image}" alt="${product.name}">
+                <img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}">
             </div>
             <div class="qv-info">
                 <span class="product-category">${product.subcategory.toUpperCase()}</span>
-                <h2>${product.name}</h2>
+                <h2>${escapeHtml(product.name)}</h2>
                 <div class="product-rating">
                     <span class="stars">${'★'.repeat(Math.floor(product.rating))}</span>
                     <span class="count">${product.rating} (${product.reviews} avaliações)</span>

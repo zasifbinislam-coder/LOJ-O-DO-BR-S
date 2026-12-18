@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS orders (
   total DECIMAL(10,2) NOT NULL,
   payment_method TEXT,
   coupon TEXT,
+  user_id BIGINT,
   status TEXT DEFAULT 'pending',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -118,21 +119,38 @@ DROP POLICY IF EXISTS "Anyone can write coupons" ON coupons;
 DROP POLICY IF EXISTS "Anyone can read settings" ON settings;
 DROP POLICY IF EXISTS "Anyone can write settings" ON settings;
 
--- Public access policies (anon role)
-CREATE POLICY "Anyone can read products" ON products FOR SELECT USING (true);
-CREATE POLICY "Anyone can write products" ON products FOR ALL USING (true) WITH CHECK (true);
+-- SECURITY MODEL
+-- The browser only uses the public anon key. Everything sensitive goes through the
+-- serverless API (api/*.js) with the service-role key, which bypasses RLS.
+--   products, coupons, settings : NO anon policy  -> served by /api/public (sanitized)
+--   orders, users               : NO anon policy  -> only the API can read/write
+-- (RLS enabled + no policy = anon is denied everything.)
 
-CREATE POLICY "Anyone can read orders" ON orders FOR SELECT USING (true);
-CREATE POLICY "Anyone can write orders" ON orders FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Anyone can read products" ON products;
+DROP POLICY IF EXISTS "Anyone can read coupons" ON coupons;
+DROP POLICY IF EXISTS "Anyone can read settings" ON settings;
 
-CREATE POLICY "Anyone can read users" ON users FOR SELECT USING (true);
-CREATE POLICY "Anyone can write users" ON users FOR ALL USING (true) WITH CHECK (true);
-
-CREATE POLICY "Anyone can read coupons" ON coupons FOR SELECT USING (true);
-CREATE POLICY "Anyone can write coupons" ON coupons FOR ALL USING (true) WITH CHECK (true);
-
-CREATE POLICY "Anyone can read settings" ON settings FOR SELECT USING (true);
-CREATE POLICY "Anyone can write settings" ON settings FOR ALL USING (true) WITH CHECK (true);
+-- Atomic checkout: reserve stock and insert the order in one transaction.
+CREATE OR REPLACE FUNCTION public.place_order(
+  p_id TEXT, p_user_id BIGINT, p_customer JSONB, p_items JSONB,
+  p_subtotal NUMERIC, p_discount NUMERIC, p_shipping NUMERIC, p_total NUMERIC,
+  p_payment TEXT, p_coupon TEXT
+) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE it JSONB; pid BIGINT; q INT; cur INT;
+BEGIN
+  FOR it IN SELECT e FROM jsonb_array_elements(p_items) e ORDER BY (e->>'id')::BIGINT LOOP
+    pid := (it->>'id')::BIGINT; q := (it->>'quantity')::INT;
+    SELECT stock INTO cur FROM products WHERE id = pid FOR UPDATE;
+    IF cur IS NULL THEN RAISE EXCEPTION 'product_not_found:%', pid; END IF;
+    IF cur < q THEN RAISE EXCEPTION 'out_of_stock:%', pid; END IF;
+    UPDATE products SET stock = stock - q, updated_at = NOW() WHERE id = pid;
+  END LOOP;
+  INSERT INTO orders (id, user_id, customer, items, subtotal, discount, shipping, total, payment_method, coupon, status)
+  VALUES (p_id, p_user_id, p_customer, p_items, p_subtotal, p_discount, p_shipping, p_total, p_payment, p_coupon, 'pending');
+END $$;
+REVOKE ALL ON FUNCTION public.place_order(TEXT,BIGINT,JSONB,JSONB,NUMERIC,NUMERIC,NUMERIC,NUMERIC,TEXT,TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.place_order(TEXT,BIGINT,JSONB,JSONB,NUMERIC,NUMERIC,NUMERIC,NUMERIC,TEXT,TEXT) TO service_role;
 
 -- =====================================================
 -- DEFAULT SETTINGS
@@ -150,9 +168,7 @@ INSERT INTO settings (id, data) VALUES (1, '{
   "pixKey": "00.000.000/0001-00",
   "pixDiscount": 5,
   "freeShippingMin": 199,
-  "maxInstallments": 10,
-  "adminUsername": "admin",
-  "adminPassword": "REMOVED-PASSWORD"
+  "maxInstallments": 10
 }'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
@@ -190,17 +206,7 @@ CREATE POLICY "Public read product images"
   ON storage.objects FOR SELECT
   USING (bucket_id = 'product-images');
 
-CREATE POLICY "Anon upload product images"
-  ON storage.objects FOR INSERT
-  WITH CHECK (bucket_id = 'product-images');
-
-CREATE POLICY "Anon update product images"
-  ON storage.objects FOR UPDATE
-  USING (bucket_id = 'product-images');
-
-CREATE POLICY "Anon delete product images"
-  ON storage.objects FOR DELETE
-  USING (bucket_id = 'product-images');
+-- Uploads/updates/deletes go through signed URLs created by /api/admin-db (service role).
 
 -- =====================================================
 -- DONE! Your database is ready.

@@ -56,9 +56,6 @@
     <script src="js/storage.js"></script>
     <script src="js/translations.js"></script>
     <script>
-        // Bootstrap DB so admin password from settings is loaded
-        (async () => { if (typeof DB !== 'undefined') await DB.bootstrap(); })();
-
         if (isAdminLoggedIn()) {
             window.location.href = 'admin-dashboard.html';
         }
@@ -69,10 +66,7 @@
             const password = document.getElementById('password').value;
             const errorBox = document.getElementById('login-error');
 
-            // Make sure latest settings are loaded before checking
-            if (typeof DB !== 'undefined') await DB.bootstrap();
-
-            if (adminLogin(username, password)) {
+            if (await adminLogin(username, password)) {
                 errorBox.style.display = 'none';
                 window.location.href = 'admin-dashboard.html';
             } else {

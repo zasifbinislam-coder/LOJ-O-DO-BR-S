@@ -56,9 +56,9 @@ function renderCart() {
             </h3>
             ${cart.map(item => `
                 <div class="cart-item">
-                    <img src="${item.image}" alt="${item.name}" class="cart-item-img">
+                    <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="cart-item-img">
                     <div class="cart-item-info">
-                        <h4>${item.name}</h4>
+                        <h4>${escapeHtml(item.name)}</h4>
                         <span>Tamanho: <strong>${item.size}</strong></span>
                         <div class="qty-control" style="margin-top:8px; width:fit-content;">
                             <button onclick="updateQuantity(${item.id}, '${item.size}', ${item.quantity - 1})">−</button>
@@ -317,18 +317,7 @@ function formatExpiry(e) {
 async function confirmPayment() {
     if (!selectedPayment) return;
 
-    const cart = getCart();
-    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    let shipping = subtotal >= 199 ? 0 : 19.90;
-    let discount = 0;
-    if (appliedCoupon) {
-        const c = getCouponMap()[appliedCoupon];
-        if (c) {
-            if (c.freeShipping) shipping = 0;
-            discount = subtotal * c.discount;
-        }
-    }
-    const total = subtotal - discount + shipping;
+    const cart = getCart();   // only product ids / quantities are sent; the server prices the order
 
     let methodLabel = {
         pix: 'PIX',
@@ -351,30 +340,27 @@ async function confirmPayment() {
         phone: ''
     };
 
-    // Persist order
-    let order = { id: 'BRAS' + Date.now().toString().slice(-8) };
+    // Create the order on the server (it recomputes prices, discount, shipping and reserves stock)
+    let order;
     try {
         order = await createOrder({
             customer,
             items: cart,
-            subtotal,
-            discount,
-            shipping,
-            total,
-            paymentMethod: methodLabel,
-            coupon: appliedCoupon
+            coupon: appliedCoupon,
+            paymentMethod: methodLabel
         });
     } catch (e) {
         console.error('Order create failed:', e);
+        const payload = e.payload || {};
+        if (payload.error === 'out_of_stock' || payload.error === 'product_not_found') {
+            alert('Um dos produtos está sem estoque ou foi removido. Atualize o carrinho e tente novamente.');
+        } else {
+            alert('Não foi possível finalizar o pedido. Nenhuma cobrança foi feita. Tente novamente ou fale conosco pelo WhatsApp.');
+        }
+        return;   // never show "pedido realizado" when nothing was saved
     }
     const orderId = order.id;
-
-    // Decrement stock in Supabase
-    try {
-        await DB.decrementStock(cart.map(i => ({ id: i.id, quantity: i.quantity })));
-    } catch (e) {
-        console.error('Stock decrement failed:', e);
-    }
+    const total = order.total;   // authoritative total from the server
 
     closeCheckoutModal();
 

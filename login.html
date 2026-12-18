@@ -275,7 +275,7 @@
             if (typeof DB !== 'undefined') await DB.bootstrap();
 
             // Check admin credentials first (admin can login with username OR email field)
-            if (adminLogin(email, password)) {
+            if (await adminLogin(email, password)) {
                 showSuccess('Login Admin detectado! Redirecionando para o painel...');
                 setTimeout(() => window.location.href = 'admin-dashboard.html', 800);
                 return;

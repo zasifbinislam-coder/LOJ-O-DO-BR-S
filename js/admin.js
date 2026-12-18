@@ -147,7 +147,7 @@ function renderDashboard() {
                         const status = ORDER_STATUS[o.status] || ORDER_STATUS.pending;
                         return `<tr>
                             <td><strong>#${o.id}</strong></td>
-                            <td>${o.customer?.name || 'Anônimo'}</td>
+                            <td>${escapeHtml(o.customer?.name || 'Anônimo')}</td>
                             <td>${formatBRL(o.total || 0)}</td>
                             <td><span class="status-badge" style="background:${status.color}20; color:${status.color};"><i class="fas fa-${status.icon}"></i> ${status.label}</span></td>
                         </tr>`;
@@ -166,7 +166,7 @@ function renderDashboard() {
             <div style="display:flex; gap:10px; padding:10px 0; border-bottom:1px solid #f0f0f0; align-items:center;">
                 <img src="${p.image}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;">
                 <div style="flex:1;font-size:13px;">
-                    <div style="font-weight:600;">${p.name}</div>
+                    <div style="font-weight:600;">${escapeHtml(p.name)}</div>
                     <small style="color:#dc2626;font-weight:700;">Apenas ${p.stock || 0} em estoque</small>
                 </div>
             </div>
@@ -213,9 +213,9 @@ function renderProductsTable() {
         const stockClass = stock > 20 ? 'high' : stock > 10 ? 'med' : 'low';
         return `
             <tr>
-                <td><img src="${p.image}" class="product-thumb" alt="${p.name}"></td>
+                <td><img src="${escapeHtml(p.image)}" class="product-thumb" alt="${escapeHtml(p.name)}"></td>
                 <td>
-                    <strong>${p.name}</strong>
+                    <strong>${escapeHtml(p.name)}</strong>
                     <div style="font-size:11px; color:#999;">ID: ${p.id} • ${p.subcategory}</div>
                 </td>
                 <td><span style="text-transform:capitalize;">${p.category}</span></td>
@@ -433,8 +433,8 @@ function renderOrdersTable() {
             <tr>
                 <td><strong>#${o.id}</strong></td>
                 <td>
-                    ${o.customer?.name || 'Anônimo'}
-                    <div style="font-size:11px; color:#999;">${o.customer?.phone || ''}</div>
+                    ${escapeHtml(o.customer?.name || 'Anônimo')}
+                    <div style="font-size:11px; color:#999;">${escapeHtml(o.customer?.phone || '')}</div>
                 </td>
                 <td>${date}</td>
                 <td>${itemCount} ${itemCount === 1 ? 'item' : 'itens'}</td>
@@ -463,14 +463,14 @@ function viewOrder(orderId) {
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px;">
             <div>
                 <h4 style="margin-bottom:8px;">Cliente</h4>
-                <p>${order.customer?.name || 'Anônimo'}</p>
-                <p style="color:#666; font-size:13px;">${order.customer?.email || ''}</p>
-                <p style="color:#666; font-size:13px;">${order.customer?.phone || ''}</p>
+                <p>${escapeHtml(order.customer?.name || 'Anônimo')}</p>
+                <p style="color:#666; font-size:13px;">${escapeHtml(order.customer?.email || '')}</p>
+                <p style="color:#666; font-size:13px;">${escapeHtml(order.customer?.phone || '')}</p>
             </div>
             <div>
                 <h4 style="margin-bottom:8px;">Pedido</h4>
                 <p><strong>Data:</strong> ${date}</p>
-                <p><strong>Pagamento:</strong> ${order.paymentMethod || '-'}</p>
+                <p><strong>Pagamento:</strong> ${escapeHtml(order.paymentMethod || '-')}</p>
                 <p><strong>Status atual:</strong> <span style="color:${status.color};">${status.label}</span></p>
             </div>
         </div>
@@ -481,7 +481,7 @@ function viewOrder(orderId) {
             <tbody>
                 ${(order.items || []).map(i => `
                     <tr>
-                        <td><strong>${i.name}</strong></td>
+                        <td><strong>${escapeHtml(i.name)}</strong></td>
                         <td>${i.size}</td>
                         <td>${i.quantity}</td>
                         <td>${formatBRL(i.price * i.quantity)}</td>
@@ -556,9 +556,9 @@ function renderCustomersTable() {
         const date = new Date(u.registeredAt).toLocaleDateString('pt-BR');
         return `
             <tr>
-                <td><strong>${u.name}</strong></td>
-                <td>${u.email}</td>
-                <td>${u.phone || '-'}</td>
+                <td><strong>${escapeHtml(u.name)}</strong></td>
+                <td>${escapeHtml(u.email)}</td>
+                <td>${escapeHtml(u.phone || '-')}</td>
                 <td>${date}</td>
                 <td><span class="status-badge" style="background:#dbeafe;color:#3b82f6;">${userOrders}</span></td>
                 <td class="actions-cell">
@@ -583,8 +583,8 @@ function renderCouponsTable() {
     }
     tbody.innerHTML = coupons.map(c => `
         <tr>
-            <td><strong style="background:#fffce8; padding:4px 10px; border-radius:4px; font-family:monospace;">${c.code}</strong></td>
-            <td>${c.label}</td>
+            <td><strong style="background:#fffce8; padding:4px 10px; border-radius:4px; font-family:monospace;">${escapeHtml(c.code)}</strong></td>
+            <td>${escapeHtml(c.label)}</td>
             <td>${c.type === 'shipping' ? 'Frete Grátis' : 'Percentual'}</td>
             <td>${c.type === 'shipping' ? '-' : (c.discount * 100).toFixed(0) + '%'}</td>
             <td>${c.minValue > 0 ? formatBRL(c.minValue) : '-'}</td>
@@ -693,7 +693,7 @@ function renderBanners() {
                 <img src="${b.image}" style="width:120px; height:60px; object-fit:cover; border-radius:6px;">
                 <div>
                     <div style="font-size:11px; background:#FFD500; padding:2px 8px; border-radius:3px; display:inline-block; font-weight:700;">${b.tag}</div>
-                    <h4 style="margin-top:6px;">${b.title}</h4>
+                    <h4 style="margin-top:6px;">${escapeHtml(b.title)}</h4>
                     <p style="font-size:13px; color:#666;">${b.subtitle}</p>
                 </div>
                 <div class="actions-cell">

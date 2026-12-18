@@ -289,16 +289,12 @@ document.getElementById('password-form').addEventListener('submit', async (e) =>
     const confirm = document.getElementById('confirm-password').value;
     const u = getCurrentUser();
 
-    if (current !== u.password) {
-        showToast('<i class="fas fa-times-circle"></i> Senha atual incorreta', 'error');
-        return;
-    }
     if (newPass !== confirm) {
         showToast('<i class="fas fa-times-circle"></i> As senhas não coincidem', 'error');
         return;
     }
     try {
-        await updateCurrentUser({ password: newPass });
+        await updateCurrentUser({ password: newPass }, current);
         e.target.reset();
         showToast('<i class="fas fa-check-circle"></i> Senha alterada com sucesso!');
     } catch (err) {

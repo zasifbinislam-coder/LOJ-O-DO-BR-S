@@ -1,0 +1,6 @@
+{
+  "name": "lojao-do-bras",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/api.test.mjs" }
+}
